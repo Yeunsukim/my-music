@@ -56,6 +56,8 @@ h2 em{font-style:normal;color:var(--blue)}
 .sugg .sq b{color:#4b5de0}
 .sugg .ic{color:var(--sub);font-size:14px}
 .when{color:#9a9aa2;font-size:12px}
+.dur{display:inline-flex;align-items:center;gap:4px;background:#0b0b0c;color:#fff;font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;margin-right:4px;font-variant-numeric:tabular-nums;vertical-align:1px}
+.dur i{font-size:11px;opacity:.8}
 /* 보관함 방 */
 .rooms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .room{position:relative;aspect-ratio:1/.8;border-radius:14px;padding:12px;text-align:left;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;color:#fff;background:var(--dark)}
@@ -279,7 +281,7 @@ async function search(q){
       const j=await r.json();
       const items=(j.items||[]).filter(x=>x.type==="stream"&&/v=/.test(x.url||"")).map(x=>{
         const id=x.url.split("v=")[1].split("&")[0];
-        return{id,t:x.title,a:x.uploaderName||"",img:"https://i.ytimg.com/vi/"+id+"/mqdefault.jpg"}});
+        return{id,t:x.title,a:x.uploaderName||"",d:x.duration>0?x.duration:0,img:"https://i.ytimg.com/vi/"+id+"/mqdefault.jpg"}});
       if(items.length)return items;
     }catch(e){}
   }
@@ -331,12 +333,14 @@ $("sugg").addEventListener("click",e=>{
 });
 
 const inAnyRoom=id=>rooms.some(r=>r.songs.some(s=>s.id===id));
+/* 곡 길이: 254초 → "4:14" */
+const durText=d=>{d=Math.round(+d||0);const h=Math.floor(d/3600),m=Math.floor(d%3600/60),x=String(d%60).padStart(2,"0");return h?h+":"+String(m).padStart(2,"0")+":"+x:m+":"+x};
 function rowHtml(s,i,list,mode,sub){
   const now=cur()&&cur().id===s.id;
   const btn=mode==="add"?`<button class="ic ${inAnyRoom(s.id)?"on":""}" data-act="add" data-list="${list}" data-i="${i}" aria-label="방에 담기"><i class="fa ${inAnyRoom(s.id)?"fa-check":"fa-plus"}"></i></button>`
     :mode==="del"?`<button class="ic" data-act="del" data-i="${i}" aria-label="방에서 빼기"><i class="fa fa-times"></i></button>`:"";
   return `<li class="row ${now?"now":""}"><button class="pick" data-act="play" data-list="${list}" data-i="${i}">
-    <img src="${esc(s.img||ICON)}" alt="" loading="lazy"><span><span class="t">${now?'<i class="fa fa-volume-up"></i> ':""}${esc(s.t)}</span><span class="a">${esc(s.a)}${sub?` · <span class="when">${esc(sub)}</span>`:""}</span></span></button>${btn}</li>`;
+    <img src="${esc(s.img||ICON)}" alt="" loading="lazy"><span><span class="t">${now?'<i class="fa fa-volume-up"></i> ':""}${esc(s.t)}</span><span class="a">${s.d?`<span class="dur"><i class="fa fa-clock-o"></i> ${durText(s.d)}</span> `:""}${esc(s.a)}${sub?` · <span class="when">${esc(sub)}</span>`:""}</span></span></button>${btn}</li>`;
 }
 function drawResults(){$("results").innerHTML=results.map((s,i)=>rowHtml(s,i,"results","add")).join("")}
 
@@ -498,6 +502,14 @@ let dragging=false,errFor=null;
 au.addEventListener("play",()=>{if(isFile(cur())){playing=true;drawNow()}});
 au.addEventListener("pause",()=>{if(isFile(cur())){playing=false;drawNow()}});
 au.addEventListener("error",()=>{if(isFile(cur())&&au.src){errFor=cur().id;playing=false;drawNow()}});
+/* 내 파일은 처음 열 때 길이를 알아내서 저장 */
+au.addEventListener("loadedmetadata",()=>{
+  const s=cur();if(!isFile(s)||s.d||!isFinite(au.duration))return;
+  const d=Math.round(au.duration);
+  rooms.forEach(r=>r.songs.forEach(x=>{if(x.id===s.id)x.d=d}));saveRooms();
+  hist.forEach(x=>{if(x.id===s.id)x.d=d});put("hist",hist);
+  queue.forEach(x=>{if(x.id===s.id)x.d=d});drawNow();
+});
 au.addEventListener("ended",()=>{if(isFile(cur()))step(1)});
 au.addEventListener("timeupdate",()=>{
   if(!isFile(cur()))return;

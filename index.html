@@ -59,6 +59,9 @@ h2 em{font-style:normal;color:var(--blue)}
 .sugg .ic{color:var(--sub);font-size:14px}
 .when{color:#9a9aa2;font-size:12px}
 #moreBox{margin-top:12px}
+.backup{margin-top:26px;padding-top:6px;border-top:1px solid var(--line)}
+.ver{font-size:13px;color:var(--sub);margin:14px 2px 0}
+#bkText{width:100%;height:110px;border-radius:12px;border:1px solid var(--line);padding:10px;font-size:16px;background:var(--card);margin-bottom:10px}
 #moreBox[hidden]{display:none}
 .dur{display:inline-flex;align-items:center;gap:4px;background:#0b0b0c;color:#fff;font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;margin-right:4px;font-variant-numeric:tabular-nums;vertical-align:1px}
 .dur i{font-size:11px;opacity:.8}
@@ -168,6 +171,16 @@ nav button.on i{color:#4b5de0}
   <div id="libHome">
     <h2>내 방들.<br><em>장르별로</em> 모아요.</h2>
     <div class="rooms" id="rooms"></div>
+    <div class="backup">
+      <h3>목록 옮기기</h3>
+      <p class="msg">방·기록·검색어를 글자로 복사해 두었다가, 홈 화면 아이콘을 다시 추가한 뒤 붙여 넣으면 되살아나요. (내 파일은 다시 넣어야 해요)</p>
+      <div class="acts">
+        <button class="btn ghost" id="bkCopy"><i class="fa fa-clipboard"></i> 백업 복사하기</button>
+        <button class="btn ghost" id="bkPaste"><i class="fa fa-download"></i> 백업 되살리기</button>
+      </div>
+      <p class="msg" id="bkMsg"></p>
+      <p class="ver">앱 버전 <b id="ver">12월 9일 저녁 7:20</b></p>
+    </div>
   </div>
   <div id="libRoom" hidden>
     <button class="back" id="backBtn"><i class="fa fa-chevron-left"></i> 방 목록</button>
@@ -610,6 +623,31 @@ window.onYouTubeIframeAPIReady=()=>{
     }});
 };
 const sc=document.createElement("script");sc.src="https://www.youtube.com/iframe_api";document.body.appendChild(sc);
+/* 목록 백업 복사 / 되살리기 */
+$("bkCopy").onclick=async()=>{
+  const data=JSON.stringify({v:1,rooms,hist,qhist});
+  try{await navigator.clipboard.writeText(data);$("bkMsg").textContent="복사했어요. 메모 앱 같은 곳에 붙여 넣어 두세요."}
+  catch(e){
+    sheet(`<h4>백업 글자</h4><p>아래 글자를 길게 눌러 모두 선택한 뒤 복사해서, 메모 앱에 붙여 넣어 두세요.</p><textarea id="bkText" readonly></textarea><button class="btn ghost full" data-close>닫기</button>`);
+    $("bkText").value=data;$("bkText").select();
+  }
+};
+$("bkPaste").onclick=()=>{
+  sheet(`<h4>백업 되살리기</h4><p>복사해 둔 백업 글자를 아래 칸에 길게 눌러 붙여 넣으세요. 지금 있는 방과 기록은 백업 내용으로 바뀌어요.</p>
+    <textarea id="bkText" placeholder="여기에 붙여 넣기"></textarea><div class="msg" id="bkErr"></div>
+    <button class="btn full" id="bkGo">되살리기</button><button class="btn ghost full" data-close>닫기</button>`);
+  $("bkGo").onclick=()=>{
+    try{
+      const d=JSON.parse($("bkText").value.trim());
+      if(!d||!Array.isArray(d.rooms))throw 0;
+      rooms=d.rooms;hist=Array.isArray(d.hist)?d.hist:[];qhist=Array.isArray(d.qhist)?d.qhist:[];
+      saveRooms();put("hist",hist);put("qhist",qhist);
+      closeSheet();openRoom=null;drawLib();
+      $("bkMsg").textContent="되살렸어요. 방 "+rooms.length+"개, 기록 "+hist.length+"곡.";
+    }catch(e){$("bkErr").textContent="백업 글자가 아닌 것 같아요. 복사한 글자 전체를 붙여 넣어 주세요."}
+  };
+};
+
 /* 주머니 잠금 */
 let locked=false,autoLock=get("autoLock",true),lastTouch=Date.now(),holdT=null,holdStart=0,holdRaf=0;
 const HOLD=3000;

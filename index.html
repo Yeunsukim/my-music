@@ -141,6 +141,7 @@ nav button.on i{color:#4b5de0}
       <button class="btn blue" id="playAll"><i class="fa fa-play"></i> 전체 재생</button>
       <button class="btn ghost" id="shuffle"><i class="fa fa-random"></i> 섞어서</button>
       <label class="btn ghost filebtn"><i class="fa fa-file-audio-o"></i> 내 파일 넣기<input type="file" id="fileIn" accept="audio/*,.mp3,.m4a,.aac,.wav,.flac" multiple></label>
+      <button class="btn ghost" id="addLink"><i class="fa fa-link"></i> 공유 주소 넣기</button>
       <button class="btn ghost" id="delRoom"><i class="fa fa-trash-o"></i> 방 지우기</button>
     </div>
     <div class="msg" id="roomMsg"></div>
@@ -205,7 +206,7 @@ const saveRooms=()=>put("rooms",rooms);
 
 let results=[],openRoom=null,view="vSearch",queue=[],idx=-1,player=null,ready=false,playing=false;
 const cur=()=>queue[idx];
-const ICON="apple-touch-icon.png",isFile=s=>!!s&&s.kind==="file",au=$("au");
+const ICON="apple-touch-icon.png",isFile=s=>!!s&&(s.kind==="file"||s.kind==="url"),srcOf=s=>s.kind==="url"?s.src:urls[s.id],au=$("au");
 
 /* 내 파일 저장소 (아이폰 안에 노래 파일을 보관) */
 const DB=new Promise((ok,no)=>{try{const r=indexedDB.open("myMusic",1);r.onupgradeneeded=()=>r.result.createObjectStore("files",{keyPath:"id"});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}});
@@ -300,6 +301,54 @@ $("fileIn").addEventListener("change",async e=>{
   $("roomMsg").textContent=n+"곡을 넣었어요. 내 파일은 화면이 꺼져도 들려요."+(n<files.length?" ("+(files.length-n)+"개는 못 넣었어요)":"");
 });
 
+/* 공유 주소 넣기: 드롭박스·구글 드라이브·MP3 주소는 소리로, 유튜브 링크는 유튜브 노래로 */
+function ytId(u){
+  const m=u.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/);return m?m[1]:null;
+}
+function directUrl(u){
+  try{
+    const x=new URL(u);
+    if(/dropbox\.com$/.test(x.hostname)){x.searchParams.delete("dl");x.searchParams.set("raw","1");return x.href}
+    if(/drive\.google\.com$/.test(x.hostname)){
+      const id=(x.pathname.match(/\/d\/([\w-]+)/)||[])[1]||x.searchParams.get("id");
+      if(id)return "https://drive.usercontent.google.com/download?id="+encodeURIComponent(id)+"&export=download";
+    }
+    return x.href;
+  }catch(e){return null}
+}
+function nameFromUrl(u){
+  try{const last=decodeURIComponent(new URL(u).pathname.split("/").pop()||"");const b=last.replace(/\.[^.]+$/,"");return /\.(mp3|m4a|aac|wav|flac|ogg)$/i.test(last)?b:""}catch(e){return ""}
+}
+$("addLink").onclick=()=>{
+  const r=roomObj();if(!r)return;
+  sheet(`<h4>공유 주소 넣기</h4><p>드롭박스·구글 드라이브에 올린 노래 파일의 공유 링크, 또는 유튜브 공유 링크를 붙여 넣으세요. 내 파일 링크는 화면이 꺼져도 들려요.</p>
+    <form id="lf"><div class="newrow"><input id="lu" type="url" inputmode="url" placeholder="https:// 로 시작하는 주소" autocomplete="off"></div>
+    <div class="newrow"><input id="ln" maxlength="60" placeholder="노래 이름 (안 써도 돼요)"></div>
+    <div class="msg" id="lmsg"></div>
+    <button class="btn full">이 방에 넣기</button></form>
+    <button class="btn ghost full" data-close>닫기</button>`);
+  $("lu").focus();
+  $("lf").onsubmit=async e=>{
+    e.preventDefault();
+    const raw=$("lu").value.trim(),name=$("ln").value.trim();
+    if(!/^https?:\/\//i.test(raw)){$("lmsg").textContent="https:// 로 시작하는 주소를 붙여 넣어 주세요.";return}
+    const yid=ytId(raw);
+    if(yid){
+      let t=name,a="유튜브";
+      if(!t){
+        $("lmsg").textContent="노래 이름을 알아보는 중…";
+        try{const j=await (await fetch("https://noembed.com/embed?url="+encodeURIComponent("https://www.youtube.com/watch?v="+yid))).json();t=j.title||"";a=j.author_name||a}catch(err){}
+      }
+      r.songs.push({id:yid,t:t||"유튜브 노래",a,img:"https://i.ytimg.com/vi/"+yid+"/mqdefault.jpg"});
+    }else{
+      const src=directUrl(raw);if(!src){$("lmsg").textContent="주소를 읽을 수 없어요. 다시 확인해 주세요.";return}
+      r.songs.push({id:"u_"+uid()+uid(),kind:"url",src,t:name||nameFromUrl(src)||"공유한 노래",a:"공유 주소",img:ICON});
+    }
+    saveRooms();closeSheet();drawRoom();
+    $("roomMsg").textContent=yid?"유튜브 노래를 넣었어요. 화면을 켜 둔 채로 들어 주세요.":"넣었어요. 이 노래는 화면이 꺼져도 들려요.";
+  };
+};
+
 /* 아래에서 올라오는 창 */
 function sheet(html){$("sheet").innerHTML=html;$("sheetBg").classList.add("on")}
 function closeSheet(){$("sheetBg").classList.remove("on")}
@@ -355,12 +404,12 @@ $("slotMini").onclick=$("miniInfo").onclick=()=>go("vNow");
 /* 재생 */
 function startQueue(list,i){queue=list;idx=i;playCur()}
 function playCur(){
-  const s=cur();if(!s)return;
+  const s=cur();if(!s)return;errFor=null;
   if(isFile(s)){
     if(player&&ready)try{player.pauseVideo()}catch(e){}
     setMedia(s);drawNow();
-    if(!urls[s.id]){$("bigA").textContent="이 파일을 찾을 수 없어요. 방에서 다시 넣어 주세요.";return}
-    au.src=urls[s.id];au.play().catch(()=>{});
+    if(!srcOf(s)){$("bigA").textContent="이 파일을 찾을 수 없어요. 방에서 다시 넣어 주세요.";return}
+    au.src=srcOf(s);au.play().catch(()=>{});
   }else{
     au.pause();
     if(player&&ready)player.loadVideoById(s.id);
@@ -375,9 +424,10 @@ function toggle(){
 }
 /* 내 파일 재생기의 상태 */
 const fmt=t=>isFinite(t)?Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0"):"0:00";
-let dragging=false;
+let dragging=false,errFor=null;
 au.addEventListener("play",()=>{if(isFile(cur())){playing=true;drawNow()}});
 au.addEventListener("pause",()=>{if(isFile(cur())){playing=false;drawNow()}});
+au.addEventListener("error",()=>{if(isFile(cur())&&au.src){errFor=cur().id;playing=false;drawNow()}});
 au.addEventListener("ended",()=>{if(isFile(cur()))step(1)});
 au.addEventListener("timeupdate",()=>{
   if(!isFile(cur()))return;
@@ -392,7 +442,7 @@ $("play").onclick=$("miniPlay").onclick=toggle;
 function drawNow(){
   const s=cur();
   $("bigT").textContent=s?s.t:"아직 고른 노래가 없어요";
-  $("bigA").textContent=s?s.a:"찾기에서 노래를 골라 보세요";
+  $("bigA").textContent=s?(errFor===s.id?"이 주소의 소리를 열 수 없어요. 링크가 '누구나 볼 수 있음'인지 확인해 주세요.":s.a):"찾기에서 노래를 골라 보세요";
   const f=isFile(s),pic=f?`<img src="${ICON}" alt="">`:"";
   $("prog").hidden=!f;
   if($("slotBig").innerHTML!==pic){$("slotBig").innerHTML=pic;$("slotMini").innerHTML=pic}

@@ -2,156 +2,361 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>내 음악</title>
-<meta name="theme-color" content="#1b1b2f">
+<meta name="apple-mobile-web-app-title" content="내 음악">
+<meta name="theme-color" content="#ececec">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
-:root{--bg:#1b1b2f;--card:#26264a;--ink:#fff;--sub:#b9b9d8;--acc:#ff5a5f}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.45 -apple-system,"Apple SD Gothic Neo",sans-serif;padding-bottom:300px}
-header{padding:18px 16px 8px}
-h1{font-size:30px;margin:0 0 12px}
-form{display:flex;gap:10px}
-input{flex:1;font-size:22px;padding:16px;border-radius:16px;border:0;background:#fff;color:#000}
-button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.big{background:var(--acc);color:#fff;font-weight:700;padding:0 22px;border-radius:16px;font-size:22px;min-height:64px}
-.tabs{display:flex;gap:10px;padding:10px 16px}
-.tabs button{flex:1;background:var(--card);padding:14px;border-radius:14px;font-size:19px}
-.tabs button.on{background:#fff;color:#000;font-weight:700}
-#msg{padding:8px 16px;color:var(--sub);font-size:19px}
-ul{list-style:none;margin:0;padding:0 12px}
-li{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:16px;margin:10px 0;padding:10px}
-li .pick{flex:1;display:flex;align-items:center;gap:12px;text-align:left;background:none;padding:0;min-height:72px}
-li img{width:72px;height:72px;border-radius:10px;object-fit:cover;flex:none;background:#444}
-li .t{font-weight:700;font-size:19px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-li .a{color:var(--sub);font-size:16px}
-li .add{flex:none;width:64px;height:64px;border-radius:14px;background:#3a3a6a;font-size:30px}
-li.now{outline:3px solid var(--acc)}
-#player{position:fixed;left:0;right:0;bottom:0;background:#0f0f1e;padding:12px 12px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px #0008}
-#vidwrap{display:flex;gap:12px;align-items:center}
-#yt{width:200px;height:200px;flex:none;border-radius:10px;overflow:hidden;background:#000}
-#yt iframe{width:200px;height:200px}
-#nowt{font-weight:700;font-size:19px}
-#nowa{color:var(--sub);font-size:16px}
-.ctrl{display:flex;gap:10px;margin-top:10px}
-.ctrl button{flex:1;min-height:70px;border-radius:16px;background:var(--card);font-size:30px}
-.ctrl button.main{background:var(--acc)}
-#tip{font-size:16px;color:var(--sub);margin-top:8px}
-@media(max-width:420px){#yt,#yt iframe{width:200px;height:200px}}
+/* 밝은 회색 바탕, 검정 굵은 글씨, 연보라빛 파랑 포인트 */
+:root{--bg:#ececec;--ink:#0b0b0c;--sub:#6d6d73;--line:#d6d6d9;--blue:#8ea0ff;--card:#fff;--dark:#111113;
+  --sb:env(safe-area-inset-bottom);--nav:64px;--mini:68px}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif}
+body{padding-bottom:calc(var(--nav) + var(--mini) + var(--sb) + 24px)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+input{font:inherit;font-size:16px}
+.bar{position:sticky;top:0;z-index:5;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:linear-gradient(var(--bg) 70%,#ececec00)}
+.pill{display:flex;align-items:center;gap:8px;background:var(--blue);border-radius:10px;padding:6px 6px 6px 12px;box-shadow:0 2px 0 #0001}
+.logo{font-weight:900;letter-spacing:-.04em;font-size:17px;flex:1}
+.chip{background:#ffffffb3;border:1px solid #0b0b0c22;border-radius:7px;padding:5px 10px;font-size:12px;font-weight:600;display:flex;gap:6px;align-items:center}
+.view{display:none;padding:6px 16px 0}
+.view.on{display:block}
+h2{font-size:34px;line-height:1.02;letter-spacing:-.045em;font-weight:800;margin:14px 0 18px;text-wrap:balance}
+h2 em{font-style:normal;color:var(--blue)}
+.search{display:flex;gap:8px;margin-bottom:14px}
+.search label{flex:1;display:flex;align-items:center;gap:8px;background:var(--card);border-radius:12px;padding:0 12px;border:1px solid var(--line)}
+.search input{flex:1;border:0;outline:0;background:none;height:48px;color:var(--ink)}
+.search i{color:var(--sub)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:48px;padding:0 18px;border-radius:12px;background:var(--ink);color:#fff;font-weight:700;font-size:15px}
+.btn.blue{background:var(--blue);color:var(--ink)}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.msg{color:var(--sub);font-size:14px;margin:4px 2px 10px}
+.rows{list-style:none;margin:0;padding:0;background:var(--card);border-radius:14px;overflow:hidden}
+.rows:empty{display:none}
+.row{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 10px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row.now{background:#eef0ff}
+.row .pick{flex:1;display:flex;align-items:center;gap:11px;text-align:left;min-height:52px}
+.row img{width:52px;height:52px;border-radius:8px;object-fit:cover;flex:none;background:#ddd}
+.t{font-weight:700;font-size:15px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.a{color:var(--sub);font-size:13px;display:block}
+.ic{flex:none;width:44px;height:44px;border-radius:10px;display:grid;place-items:center;font-size:17px;color:var(--ink)}
+.ic.on{color:#4b5de0}
+.row.now .t{color:#3b4bd0}
+/* 보관함 방 */
+.rooms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.room{position:relative;aspect-ratio:1/.8;border-radius:14px;padding:12px;text-align:left;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;color:#fff;background:var(--dark)}
+.room img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.45}
+.room b{position:relative;font-size:24px;letter-spacing:-.04em;line-height:1}
+.room span{position:relative;font-size:12px;opacity:.85;margin-top:5px}
+.room.c1{background:var(--blue);color:var(--ink)}.room.c1 img{opacity:.25;mix-blend-mode:multiply}
+.room.c2{background:#111113}.room.c3{background:#e8623a}.room.c4{background:#2f6b4f}.room.c5{background:#6a4fb3}
+.room.new{background:transparent;border:1.5px dashed #9a9aa2;color:var(--sub);align-items:center;justify-content:center;gap:6px}
+.room.new i{font-size:22px}
+.back{display:inline-flex;align-items:center;gap:7px;height:40px;font-weight:600;color:var(--sub)}
+.acts{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}
+/* 재생 중 */
+.stage{display:flex;flex-direction:column;align-items:center;text-align:center}
+#slotBig{width:min(78vw,320px);aspect-ratio:1;border-radius:16px;background:#d9d9dd;margin:6px auto 16px}
+#bigT{font-size:22px;font-weight:800;letter-spacing:-.03em;line-height:1.2}
+#bigA{color:var(--sub);margin-top:2px}
+.ctl{display:flex;justify-content:center;align-items:center;gap:22px;margin:18px 0 8px}
+.ctl button{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:20px}
+.ctl .main{width:68px;height:68px;background:var(--ink);color:#fff;font-size:24px}
+.tip{font-size:12.5px;color:var(--sub);margin:4px 0 18px}
+h3{font-size:15px;margin:8px 2px 8px;text-align:left;align-self:stretch}
+.stage .rows{align-self:stretch;text-align:left}
+/* 유튜브 플레이어 (위치를 자바스크립트로 맞춤) */
+#yt{position:fixed;z-index:8;overflow:hidden;border-radius:10px;background:#000;left:-999px;top:0;width:10px;height:10px}
+#yt iframe{width:100%;height:100%;display:block}
+#yt.mini iframe{pointer-events:none}
+#yt.big{border-radius:16px}
+/* 미니 플레이어 + 하단 메뉴 */
+#mini{position:fixed;left:8px;right:8px;bottom:calc(var(--nav) + var(--sb) + 6px);height:var(--mini);z-index:7;background:var(--dark);color:#fff;border-radius:14px;display:none;align-items:center;gap:10px;padding:8px}
+#mini.on{display:flex}
+#slotMini{width:52px;height:52px;flex:none;border-radius:10px;background:#333}
+#mini .info{flex:1;text-align:left}
+#mini .a{color:#aaa}
+#mini .ic{color:#fff}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:9;display:flex;background:#f7f7f8ee;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding-bottom:var(--sb)}
+nav button{flex:1;height:var(--nav);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11.5px;color:#8a8a90}
+nav i{font-size:20px}
+nav button.on{color:var(--ink);font-weight:700}
+nav button.on i{color:#4b5de0}
+/* 아래에서 올라오는 창 */
+#sheetBg{position:fixed;inset:0;z-index:20;background:#0006;display:none}
+#sheetBg.on{display:block}
+#sheet{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + var(--sb));max-height:80vh;overflow:auto}
+#sheet h4{font-size:18px;margin:0 0 4px;letter-spacing:-.02em}
+#sheet p{margin:0 0 12px;color:var(--sub);font-size:13.5px}
+.opt{display:flex;align-items:center;gap:10px;width:100%;height:50px;padding:0 12px;background:var(--card);border-radius:12px;margin-bottom:8px;text-align:left;font-weight:600}
+.opt .dot{width:14px;height:14px;border-radius:4px;flex:none}
+.opt i{margin-left:auto;color:#4b5de0;font-size:18px}
+.newrow{display:flex;gap:8px;margin:6px 0 10px}
+.newrow input{flex:1;height:48px;border-radius:12px;border:1px solid var(--line);padding:0 12px;background:var(--card)}
+.full{width:100%;margin-top:4px}
+@media(prefers-reduced-motion:no-preference){#sheet{animation:up .22s ease-out}@keyframes up{from{transform:translateY(40px);opacity:.5}}}
 </style>
 </head>
 <body>
-<header>
-  <h1>🎵 내 음악</h1>
-  <form id="f">
-    <input id="q" type="search" placeholder="노래나 가수 이름" autocomplete="off" enterkeyhint="search">
-    <button class="big" type="submit">찾기</button>
-  </form>
-</header>
-<div class="tabs">
-  <button id="tabR" class="on">검색 결과</button>
-  <button id="tabL">내 목록</button>
+<div class="bar">
+  <div class="pill">
+    <span class="logo">내 음악</span>
+    <span class="chip" id="chipNow"><i class="fa fa-music"></i> 쉬는 중</span>
+  </div>
 </div>
-<div id="msg">노래 이름을 쓰고 "찾기"를 누르세요.</div>
-<ul id="list"></ul>
 
-<div id="player">
-  <div id="vidwrap">
-    <div id="yt"><div id="ytp"></div></div>
-    <div>
-      <div id="nowt">아직 고른 노래가 없어요</div>
-      <div id="nowa"></div>
+<!-- 찾기 -->
+<section class="view on" id="vSearch">
+  <h2>듣고 싶은 노래,<br><em>바로</em> 찾아요.</h2>
+  <form class="search" id="f">
+    <label><i class="fa fa-search"></i><input id="q" type="search" placeholder="노래나 가수 이름" autocomplete="off" enterkeyhint="search"></label>
+    <button class="btn" type="submit">찾기</button>
+  </form>
+  <div class="msg" id="msg">노래를 누르면 재생, <i class="fa fa-plus"></i> 를 누르면 방에 담아요.</div>
+  <ul class="rows" id="results"></ul>
+</section>
+
+<!-- 보관함 -->
+<section class="view" id="vLib">
+  <div id="libHome">
+    <h2>내 방들.<br><em>장르별로</em> 모아요.</h2>
+    <div class="rooms" id="rooms"></div>
+  </div>
+  <div id="libRoom" hidden>
+    <button class="back" id="backBtn"><i class="fa fa-chevron-left"></i> 방 목록</button>
+    <h2 id="roomName"></h2>
+    <div class="acts">
+      <button class="btn blue" id="playAll"><i class="fa fa-play"></i> 전체 재생</button>
+      <button class="btn ghost" id="shuffle"><i class="fa fa-random"></i> 섞어서</button>
+      <button class="btn ghost" id="delRoom"><i class="fa fa-trash-o"></i> 방 지우기</button>
     </div>
+    <div class="msg" id="roomMsg"></div>
+    <ul class="rows" id="roomSongs"></ul>
   </div>
-  <div class="ctrl">
-    <button id="prev" aria-label="이전 곡">⏮</button>
-    <button id="play" class="main" aria-label="재생/멈춤">▶</button>
-    <button id="next" aria-label="다음 곡">⏭</button>
+</section>
+
+<!-- 재생 중 -->
+<section class="view" id="vNow">
+  <div class="stage">
+    <div id="slotBig"></div>
+    <div id="bigT">아직 고른 노래가 없어요</div>
+    <div id="bigA">찾기에서 노래를 골라 보세요</div>
+    <div class="ctl">
+      <button id="prev" aria-label="이전 곡"><i class="fa fa-step-backward"></i></button>
+      <button id="play" class="main" aria-label="재생 또는 멈춤"><i class="fa fa-play"></i></button>
+      <button id="next" aria-label="다음 곡"><i class="fa fa-step-forward"></i></button>
+    </div>
+    <div class="tip"><i class="fa fa-lock"></i> 화면이 꺼진 뒤 멈추면 잠금 화면의 ▶ 를 한 번 누르세요.</div>
+    <h3>다음에 나올 곡</h3>
+    <ul class="rows" id="queue"></ul>
   </div>
-  <div id="tip">화면이 꺼진 뒤 멈추면: 잠금 화면에서 ▶ 를 한 번 누르세요.</div>
+</section>
+
+<div id="yt"><div id="ytp"></div></div>
+
+<div id="mini">
+  <button id="slotMini" aria-label="재생 화면 열기"></button>
+  <button class="info" id="miniInfo"><span class="t" id="miniT"></span><span class="a" id="miniA"></span></button>
+  <button class="ic" id="miniPlay" aria-label="재생 또는 멈춤"><i class="fa fa-play"></i></button>
+  <button class="ic" id="miniNext" aria-label="다음 곡"><i class="fa fa-step-forward"></i></button>
 </div>
+
+<nav>
+  <button data-v="vSearch" class="on"><i class="fa fa-search"></i>찾기</button>
+  <button data-v="vLib"><i class="fa fa-folder-open"></i>보관함</button>
+  <button data-v="vNow"><i class="fa fa-headphones"></i>재생 중</button>
+</nav>
+
+<div id="sheetBg"><div id="sheet"></div></div>
 
 <script>
 {
 const SERVERS=["https://api.piped.private.coffee","https://pipedapi.ducks.party","https://pipedapi.kavin.rocks","https://pipedapi.adminforge.de"];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const load=k=>{try{return JSON.parse(localStorage.getItem(k))||[]}catch(e){return[]}};
-const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const get=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const COLORS=["#8ea0ff","#111113","#e8623a","#2f6b4f","#6a4fb3"];
 
-let results=[],mine=load("mine"),view="r",queue=[],idx=-1,player=null,ready=false,playing=false;
+/* 방 데이터: 처음엔 가요·클래식·팝. 예전 "내 목록"이 있으면 "담아둔 곡" 방으로 옮김 */
+let rooms=get("rooms",null);
+if(!rooms){
+  rooms=[{id:uid(),name:"가요",songs:[]},{id:uid(),name:"클래식",songs:[]},{id:uid(),name:"팝",songs:[]}];
+  const old=get("mine",[]);if(old.length)rooms.push({id:uid(),name:"담아둔 곡",songs:old});
+  put("rooms",rooms);
+}
+const saveRooms=()=>put("rooms",rooms);
 
+let results=[],openRoom=null,view="vSearch",queue=[],idx=-1,player=null,ready=false,playing=false;
+const cur=()=>queue[idx];
+
+/* 검색 */
 async function search(q){
-  $("msg").textContent="찾는 중…";
-  for(const s of SERVERS){
-    for(const filter of ["music_songs","videos"]){
-      try{
-        const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),9000);
-        const r=await fetch(s+"/search?q="+encodeURIComponent(q)+"&filter="+filter,{signal:ctl.signal});
-        clearTimeout(t);
-        if(!r.ok)continue;
-        const j=await r.json();
-        const items=(j.items||[]).filter(x=>x.type==="stream"&&x.url).map(x=>({
-          id:x.url.split("v=")[1].split("&")[0],t:x.title,a:x.uploaderName||"",
-          img:"https://i.ytimg.com/vi/"+x.url.split("v=")[1].split("&")[0]+"/mqdefault.jpg"}));
-        if(items.length)return items;
-      }catch(e){}
-    }
+  for(const s of SERVERS)for(const filter of ["music_songs","videos"]){
+    try{
+      const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),9000);
+      const r=await fetch(s+"/search?q="+encodeURIComponent(q)+"&filter="+filter,{signal:ctl.signal});
+      clearTimeout(t);if(!r.ok)continue;
+      const j=await r.json();
+      const items=(j.items||[]).filter(x=>x.type==="stream"&&/v=/.test(x.url||"")).map(x=>{
+        const id=x.url.split("v=")[1].split("&")[0];
+        return{id,t:x.title,a:x.uploaderName||"",img:"https://i.ytimg.com/vi/"+id+"/mqdefault.jpg"}});
+      if(items.length)return items;
+    }catch(e){}
   }
   return null;
 }
-
-function render(){
-  const arr=view==="r"?results:mine;
-  $("tabR").classList.toggle("on",view==="r");$("tabL").classList.toggle("on",view==="l");
-  if(view==="l")$("msg").textContent=mine.length?"내 목록 "+mine.length+"곡 · 누르면 재생":"아직 비었어요. 검색 결과에서 ＋ 를 누르면 여기에 담겨요.";
-  const cur=queue[idx]&&queue[idx].id;
-  $("list").innerHTML=arr.map((s,i)=>`<li class="${s.id===cur?"now":""}">
-    <button class="pick" data-i="${i}"><img src="${esc(s.img)}" alt="" loading="lazy">
-    <span><span class="t">${esc(s.t)}</span><span class="a">${esc(s.a)}</span></span></button>
-    <button class="add" data-i="${i}" aria-label="${view==="r"?"내 목록에 담기":"내 목록에서 빼기"}">${view==="r"?(mine.some(m=>m.id===s.id)?"✓":"＋"):"✕"}</button></li>`).join("");
-}
-
 $("f").addEventListener("submit",async e=>{
   e.preventDefault();const q=$("q").value.trim();if(!q)return;
-  $("q").blur();view="r";results=[];render();
+  $("q").blur();results=[];drawResults();$("msg").textContent="찾는 중…";
   const r=await search(q);
   if(!r){$("msg").textContent="검색이 잠시 안 돼요. 조금 뒤 다시 눌러 주세요.";return}
-  results=r;$("msg").textContent="노래를 누르면 바로 재생돼요.";render();
+  results=r;$("msg").textContent=r.length+"곡을 찾았어요.";drawResults();
 });
-$("tabR").onclick=()=>{view="r";$("msg").textContent=results.length?"노래를 누르면 바로 재생돼요.":"노래 이름을 쓰고 \"찾기\"를 누르세요.";render()};
-$("tabL").onclick=()=>{view="l";render()};
 
-$("list").addEventListener("click",e=>{
+const inAnyRoom=id=>rooms.some(r=>r.songs.some(s=>s.id===id));
+function rowHtml(s,i,list,mode){
+  const now=cur()&&cur().id===s.id;
+  const btn=mode==="add"?`<button class="ic ${inAnyRoom(s.id)?"on":""}" data-act="add" data-i="${i}" aria-label="방에 담기"><i class="fa ${inAnyRoom(s.id)?"fa-check":"fa-plus"}"></i></button>`
+    :mode==="del"?`<button class="ic" data-act="del" data-i="${i}" aria-label="방에서 빼기"><i class="fa fa-times"></i></button>`:"";
+  return `<li class="row ${now?"now":""}"><button class="pick" data-act="play" data-list="${list}" data-i="${i}">
+    <img src="${esc(s.img)}" alt="" loading="lazy"><span><span class="t">${now?'<i class="fa fa-volume-up"></i> ':""}${esc(s.t)}</span><span class="a">${esc(s.a)}</span></span></button>${btn}</li>`;
+}
+function drawResults(){$("results").innerHTML=results.map((s,i)=>rowHtml(s,i,"results","add")).join("")}
+
+/* 보관함 */
+function drawRooms(){
+  $("rooms").innerHTML=rooms.map((r,i)=>{
+    const c=COLORS.indexOf(r.color||COLORS[i%COLORS.length])+1,cover=r.songs[0];
+    return `<button class="room c${c||1}" data-room="${esc(r.id)}">${cover?`<img src="${esc(cover.img)}" alt="">`:""}<b>${esc(r.name)}</b><span>${r.songs.length}곡</span></button>`;
+  }).join("")+`<button class="room new" id="newRoom"><i class="fa fa-plus-circle"></i>새 방 만들기</button>`;
+}
+function drawRoom(){
+  const r=rooms.find(x=>x.id===openRoom);
+  if(!r){openRoom=null;$("libHome").hidden=false;$("libRoom").hidden=true;drawRooms();return}
+  $("libHome").hidden=true;$("libRoom").hidden=false;
+  $("roomName").textContent=r.name;
+  $("roomMsg").textContent=r.songs.length?r.songs.length+"곡이 있어요.":"아직 비었어요. 찾기에서 + 를 눌러 이 방에 담아 보세요.";
+  $("roomSongs").innerHTML=r.songs.map((s,i)=>rowHtml(s,i,"room","del")).join("");
+}
+function drawLib(){openRoom?drawRoom():drawRooms()}
+$("rooms").addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
-  const i=+b.dataset.i,arr=view==="r"?results:mine;
-  if(b.classList.contains("add")){
-    if(view==="r"){const s=arr[i];if(!mine.some(m=>m.id===s.id))mine.push(s);else mine=mine.filter(m=>m.id!==s.id)}
-    else mine.splice(i,1);
-    save("mine",mine);render();return;
-  }
-  queue=arr.slice();idx=i;playCur();
+  if(b.id==="newRoom")return newRoomSheet();
+  openRoom=b.dataset.room;drawRoom();scrollTo(0,0);
+});
+$("backBtn").onclick=()=>{openRoom=null;$("libHome").hidden=false;$("libRoom").hidden=true;drawRooms()};
+const roomObj=()=>rooms.find(x=>x.id===openRoom);
+$("playAll").onclick=()=>{const r=roomObj();if(r&&r.songs.length)startQueue(r.songs.slice(),0)};
+$("shuffle").onclick=()=>{const r=roomObj();if(!r||!r.songs.length)return;const a=r.songs.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}startQueue(a,0)};
+$("delRoom").onclick=()=>{
+  const r=roomObj();if(!r)return;
+  sheet(`<h4>"${esc(r.name)}" 방을 지울까요?</h4><p>방 안의 ${r.songs.length}곡 목록도 함께 사라져요. 되돌릴 수 없어요.</p>
+    <button class="btn full" id="yesDel" style="background:#d6402b">지우기</button><button class="btn ghost full" data-close>그대로 두기</button>`);
+  $("yesDel").onclick=()=>{rooms=rooms.filter(x=>x.id!==r.id);saveRooms();openRoom=null;closeSheet();drawLib()};
+};
+
+/* 아래에서 올라오는 창 */
+function sheet(html){$("sheet").innerHTML=html;$("sheetBg").classList.add("on")}
+function closeSheet(){$("sheetBg").classList.remove("on")}
+$("sheetBg").addEventListener("click",e=>{if(e.target.id==="sheetBg"||e.target.closest("[data-close]"))closeSheet()});
+function newRoomSheet(after){
+  sheet(`<h4>새 방 만들기</h4><p>예: 트로트, 운동할 때, 잠잘 때</p>
+    <form class="newrow" id="nf"><input id="nn" maxlength="20" placeholder="방 이름"><button class="btn">만들기</button></form>
+    <button class="btn ghost full" data-close>닫기</button>`);
+  $("nn").focus();
+  $("nf").onsubmit=e=>{e.preventDefault();const n=$("nn").value.trim();if(!n)return;
+    rooms.push({id:uid(),name:n,songs:[],color:COLORS[rooms.length%COLORS.length]});saveRooms();
+    if(after)after();else{closeSheet();drawLib()}};
+}
+function addSheet(song){
+  const draw=()=>{
+    sheet(`<h4>어느 방에 담을까요?</h4><p>${esc(song.t)}</p>`+rooms.map((r,i)=>{
+      const has=r.songs.some(s=>s.id===song.id);
+      return `<button class="opt" data-r="${esc(r.id)}"><span class="dot" style="background:${r.color||COLORS[i%COLORS.length]}"></span>${esc(r.name)}<i class="fa ${has?"fa-check-circle":"fa-circle-thin"}"></i></button>`}).join("")+
+      `<button class="opt" id="mk"><span class="dot" style="border:1.5px dashed #999"></span>새 방 만들기<i class="fa fa-plus"></i></button>
+      <button class="btn full" data-close>다 했어요</button>`);
+    $("sheet").querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{
+      const r=rooms.find(x=>x.id===b.dataset.r);
+      if(r.songs.some(s=>s.id===song.id))r.songs=r.songs.filter(s=>s.id!==song.id);else r.songs.push(song);
+      saveRooms();draw();drawResults();drawLib();});
+    $("mk").onclick=()=>newRoomSheet(draw);
+  };
+  draw();
+}
+
+/* 목록 클릭 (재생 / 담기 / 빼기) */
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-act]");if(!b)return;
+  const i=+b.dataset.i,act=b.dataset.act;
+  if(act==="add")return addSheet(results[i]);
+  if(act==="del"){const r=roomObj();r.songs.splice(i,1);saveRooms();drawRoom();return}
+  const list=b.dataset.list;
+  if(list==="results")startQueue(results.slice(),i);
+  else if(list==="room")startQueue(roomObj().songs.slice(),i);
+  else if(list==="queue"){idx=i;playCur()}
 });
 
+/* 화면 바꾸기 (하단 메뉴) */
+function go(v){
+  view=v;
+  document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on",s.id===v));
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
+  if(v==="vLib")drawLib();
+  scrollTo(0,0);drawMini();placeVideo();
+}
+document.querySelector("nav").addEventListener("click",e=>{const b=e.target.closest("button");if(b)go(b.dataset.v)});
+$("slotMini").onclick=$("miniInfo").onclick=()=>go("vNow");
+
+/* 재생 */
+function startQueue(list,i){queue=list;idx=i;playCur()}
 function playCur(){
-  const s=queue[idx];if(!s)return;
-  $("nowt").textContent=s.t;$("nowa").textContent=s.a;render();
+  const s=cur();if(!s)return;
   if(player&&ready)player.loadVideoById(s.id);
-  setMedia(s);
+  setMedia(s);drawNow();
 }
 function step(d){if(!queue.length)return;idx=(idx+d+queue.length)%queue.length;playCur()}
-$("prev").onclick=()=>step(-1);
-$("next").onclick=()=>step(1);
-$("play").onclick=()=>{
-  if(!player||!ready)return;
-  if(idx<0){const arr=view==="r"?results:mine;if(arr.length){queue=arr.slice();idx=0;playCur()}return}
-  playing?player.pauseVideo():player.playVideo();
-};
+function toggle(){if(!player||!ready||idx<0)return;playing?player.pauseVideo():player.playVideo()}
+$("prev").onclick=()=>step(-1);$("next").onclick=$("miniNext").onclick=()=>step(1);
+$("play").onclick=$("miniPlay").onclick=toggle;
+
+function drawNow(){
+  const s=cur();
+  $("bigT").textContent=s?s.t:"아직 고른 노래가 없어요";
+  $("bigA").textContent=s?s.a:"찾기에서 노래를 골라 보세요";
+  $("queue").innerHTML=queue.map((x,i)=>rowHtml(x,i,"queue","")).join("");
+  const ic=`<i class="fa ${playing?"fa-pause":"fa-play"}"></i>`;
+  $("play").innerHTML=ic;$("miniPlay").innerHTML=ic;
+  $("chipNow").innerHTML=playing?'<i class="fa fa-volume-up"></i> 재생 중':'<i class="fa fa-music"></i> 쉬는 중';
+  drawResults();if(view==="vLib")drawLib();drawMini();
+}
+function drawMini(){
+  const s=cur();
+  $("mini").classList.toggle("on",!!s&&view!=="vNow");
+  if(s){$("miniT").textContent=s.t;$("miniA").textContent=s.a}
+  placeVideo();
+}
+/* 유튜브 화면을 큰 칸 또는 미니 칸 위에 겹쳐 놓기 (다시 불러오지 않도록 옮기기만 함) */
+function placeVideo(){
+  const y=$("yt"),slot=view==="vNow"?$("slotBig"):($("mini").classList.contains("on")?$("slotMini"):null);
+  y.classList.toggle("mini",slot===$("slotMini"));y.classList.toggle("big",slot===$("slotBig"));
+  if(!slot){Object.assign(y.style,{left:"-999px",top:"0px",width:"10px",height:"10px"});return}
+  const r=slot.getBoundingClientRect();
+  Object.assign(y.style,{left:r.left+"px",top:r.top+"px",width:r.width+"px",height:r.height+"px"});
+}
+addEventListener("scroll",placeVideo,{passive:true});
+addEventListener("resize",placeVideo);
 
 function setMedia(s){
   if(!("mediaSession" in navigator))return;
-  navigator.mediaSession.metadata=new MediaMetadata({title:s.t,artist:s.a,artwork:[{src:s.img,sizes:"320x180",type:"image/jpeg"}]});
   try{
+    navigator.mediaSession.metadata=new MediaMetadata({title:s.t,artist:s.a,artwork:[{src:s.img,sizes:"320x180",type:"image/jpeg"}]});
     navigator.mediaSession.setActionHandler("play",()=>player.playVideo());
     navigator.mediaSession.setActionHandler("pause",()=>player.pauseVideo());
     navigator.mediaSession.setActionHandler("nexttrack",()=>step(1));
@@ -160,18 +365,15 @@ function setMedia(s){
 }
 
 window.onYouTubeIframeAPIReady=()=>{
-  player=new YT.Player("ytp",{width:200,height:200,playerVars:{playsinline:1,rel:0,modestbranding:1},
+  player=new YT.Player("ytp",{width:"100%",height:"100%",playerVars:{playsinline:1,rel:0},
     events:{
-      onReady:()=>{ready=true},
-      onStateChange:e=>{
-        playing=e.data===1;$("play").textContent=playing?"⏸":"▶";
-        if(e.data===0)step(1);
-      },
-      onError:()=>{$("msg").textContent="이 노래는 여기서 못 틀어요. 다음 곡으로 넘어갑니다.";setTimeout(()=>step(1),1200)}
+      onReady:()=>{ready=true;if(cur())player.loadVideoById(cur().id)},
+      onStateChange:e=>{playing=e.data===1;drawNow();if(e.data===0)step(1)},
+      onError:()=>{$("bigA").textContent="이 노래는 여기서 못 틀어요. 다음 곡으로 넘어가요.";setTimeout(()=>step(1),1200)}
     }});
 };
 const sc=document.createElement("script");sc.src="https://www.youtube.com/iframe_api";document.body.appendChild(sc);
-render();
+drawRooms();drawNow();
 }
 </script>
 </body>

@@ -6,6 +6,7 @@
 <title>내 음악</title>
 <meta name="apple-mobile-web-app-title" content="내 음악">
 <meta name="theme-color" content="#ececec">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
@@ -125,6 +126,8 @@ nav button.on i{color:#4b5de0}
 .lockrow .btn{flex:1;height:44px;font-size:14px}
 #lock{position:fixed;inset:0;z-index:50;background:#000;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #lock.on{display:flex}
+/* 홈 화면 앱일 때 맨 위(시계·배터리) 자리를 검은 띠로 → 흰 시계 글씨가 잘 보임 */
+#notch{position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);background:#0b0b0c;z-index:40;pointer-events:none}
 /* 잠긴 동안은 글씨·버튼을 아주 흐리게 → 화면이 거의 까맣게 (만지면 잠깐 밝아짐) */
 #lock>*{opacity:.12;transition:opacity .4s}
 #lock.touch>*{opacity:1;transition:opacity .15s}
@@ -229,6 +232,7 @@ nav button.on i{color:#4b5de0}
   <button data-v="vNow"><i class="fa fa-headphones"></i>재생 중</button>
 </nav>
 
+<div id="notch"></div>
 <div id="sheetBg"><div id="sheet"></div></div>
 
 <div id="lock" aria-live="polite">

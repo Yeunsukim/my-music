@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>내 음악</title>
 <meta name="apple-mobile-web-app-title" content="내 음악">
-<meta name="theme-color" content="#ececec">
+<meta name="theme-color" content="#0b0b0c">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
@@ -620,7 +621,7 @@ function lockScreen(){
   setTop("#000000");
 }
 /* 아이폰 맨 위(시계·배터리 자리) 색을 바꾸기 */
-function setTop(c){document.querySelector('meta[name="theme-color"]').setAttribute("content",c);document.documentElement.style.background=c;document.body.style.background=c}
+function setTop(c){document.documentElement.style.background=c;document.body.style.background=c}
 function unlockScreen(){locked=false;clearTimeout(dimT);$("lock").classList.remove("on","touch");lastTouch=Date.now();setTop("#ececec")}
 function stopAll(){try{au.pause()}catch(e){}if(player&&ready)try{player.pauseVideo()}catch(e){}}
 $("lockNow").onclick=lockScreen;

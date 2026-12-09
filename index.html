@@ -233,6 +233,8 @@ nav button.on{background:#2e2e33;color:var(--acc);font-weight:800}
 #hold svg{position:absolute;inset:0;transform:rotate(-90deg)}
 #hold .stop{width:110px;height:110px;border-radius:50%;background:#1c1c22;display:grid;place-items:center;font-size:34px;color:#fff}
 #hold.down .stop{background:#173d1d}
+#lock>.lockplay{opacity:1;height:58px;padding:0 28px;border-radius:29px;background:#5fe06b;color:#05230a;font-weight:800;font-size:17px;display:flex;gap:10px;align-items:center;box-shadow:0 0 30px -6px #5fe06b99}
+#lock>.lockplay[hidden]{display:none}
 #lock p{color:#aaa;font-size:14px;line-height:1.5;margin:0;max-width:280px}
 </style>
 </head>
@@ -351,6 +353,7 @@ nav button.on{background:#2e2e33;color:var(--acc);font-weight:800}
   <div class="ls"><i class="fa fa-lock"></i> 잠겨 있어요</div>
   <div class="lt" id="lockT"></div>
   <div class="la" id="lockA"></div>
+  <button class="lockplay" id="lockPlay" hidden><i class="fa fa-play"></i> 이어서 듣기</button>
   <div id="hold" role="button" aria-label="3초 동안 누르고 있으면 정지하고 잠금 풀기">
     <svg viewBox="0 0 150 150"><circle cx="75" cy="75" r="70" fill="none" stroke="#2a2a30" stroke-width="8"/><circle id="ring" cx="75" cy="75" r="70" fill="none" stroke="#5fe06b" stroke-width="8" stroke-linecap="round" stroke-dasharray="440" stroke-dashoffset="440"/></svg>
     <span class="stop"><i class="fa fa-stop"></i></span>
@@ -696,6 +699,8 @@ function drawNow(){
   $("play").innerHTML=ic;$("miniPlay").innerHTML=ic;
   $("chipNow").innerHTML=playing?EQ+"재생 중":'<i class="fa fa-pause-circle-o"></i> 쉬는 중';
   if(locked&&s){$("lockT").textContent=s.t;$("lockA").textContent=s.a}
+  if(playing)lastPlayAt=Date.now();
+  clearTimeout(lpT);if(playing||!s)$("lockPlay").hidden=true;else lpT=setTimeout(()=>{$("lockPlay").hidden=playing||!cur()},700);
   drawResults();if(view==="vLib"){if(openRoom)drawRoom();else markRooms()}if(view==="vHist")drawHist();if(view==="vLyr")drawLyr();drawMini();
 }
 function drawMini(){
@@ -819,6 +824,13 @@ window.onYouTubeIframeAPIReady=()=>{
     }});
 };
 const sc=document.createElement("script");sc.src="https://www.youtube.com/iframe_api";document.body.appendChild(sc);
+/* 다른 앱에 갔다가 돌아오면, 나오던 노래를 저절로 이어서 재생 */
+let lastPlayAt=0,lpT=null,hidPlaying=false;
+function resume(){const s=cur();if(!s)return;if(isFile(s))au.play().catch(()=>{});else if(player&&ready)try{player.playVideo()}catch(e){}}
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden){hidPlaying=playing||Date.now()-lastPlayAt<2000;return}
+  if(hidPlaying)[300,1200].forEach(ms=>setTimeout(()=>{if(!playing)resume()},ms));
+});
 /* 주머니 잠금 */
 let locked=false,autoLock=get("autoLock",true),lastTouch=Date.now(),holdT=null,holdStart=0,holdRaf=0;
 const HOLD=3000;
@@ -858,6 +870,7 @@ $("hold").addEventListener("pointerdown",e=>{
 ["pointerup","pointercancel","pointerleave"].forEach(ev=>$("hold").addEventListener(ev,holdReset));
 /* 잠금 화면에서는 어떤 터치도 아래로 내려가지 않게 막음 */
 ["click","touchmove","contextmenu","dblclick"].forEach(ev=>$("lock").addEventListener(ev,e=>{e.preventDefault();e.stopPropagation()},{passive:false}));
+$("lockPlay").addEventListener("click",e=>{e.stopPropagation();resume()});
 drawAuto();
 $("wave").innerHTML=Array.from({length:30},(_,i)=>`<i style="--h:${(.25+.75*Math.abs(Math.sin(i*1.7)*Math.cos(i*.45))).toFixed(2)};--d:${(-(i*97%160)/100).toFixed(2)}s"></i>`).join("");
 drawRooms();drawNow();

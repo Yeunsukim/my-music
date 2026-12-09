@@ -640,7 +640,9 @@ $("slotMini").onclick=$("miniInfo").onclick=()=>go("vNow");
 
 /* 재생 */
 function startQueue(list,i){queue=list;idx=i;playCur()}
-function playCur(){
+/* 정말로 멈춘 상태인지 (곡과 곡 사이·불러오는 중은 아님) */
+var realPause=false;
+function playCur(){realPause=false;
   const s=cur();if(!s)return;errFor=null;addHist(s);
   if(isFile(s)){
     if(player&&ready)try{player.pauseVideo()}catch(e){}
@@ -662,8 +664,8 @@ function toggle(){
 /* 내 파일 재생기의 상태 */
 const fmt=t=>isFinite(t)?Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0"):"0:00";
 let dragging=false,errFor=null;
-au.addEventListener("play",()=>{if(isFile(cur())){playing=true;drawNow()}});
-au.addEventListener("pause",()=>{if(isFile(cur())){playing=false;drawNow()}});
+au.addEventListener("play",()=>{if(isFile(cur())){playing=true;realPause=false;drawNow()}});
+au.addEventListener("pause",()=>{if(isFile(cur())){playing=false;realPause=!au.ended;drawNow()}});
 au.addEventListener("error",()=>{if(isFile(cur())&&au.src){errFor=cur().id;playing=false;drawNow()}});
 /* 내 파일은 처음 열 때 길이를 알아내서 저장 */
 au.addEventListener("loadedmetadata",()=>{
@@ -700,7 +702,7 @@ function drawNow(){
   $("chipNow").innerHTML=playing?EQ+"재생 중":'<i class="fa fa-pause-circle-o"></i> 쉬는 중';
   if(locked&&s){$("lockT").textContent=s.t;$("lockA").textContent=s.a}
   if(playing)lastPlayAt=Date.now();
-  clearTimeout(lpT);if(playing||!s)$("lockPlay").hidden=true;else lpT=setTimeout(()=>{$("lockPlay").hidden=playing||!cur()},700);
+  clearTimeout(lpT);if(playing||!s||!realPause)$("lockPlay").hidden=true;else lpT=setTimeout(()=>{$("lockPlay").hidden=playing||!realPause||!cur()},1200);
   drawResults();if(view==="vLib"){if(openRoom)drawRoom();else markRooms()}if(view==="vHist")drawHist();if(view==="vLyr")drawLyr();drawMini();
 }
 function drawMini(){
@@ -819,7 +821,7 @@ window.onYouTubeIframeAPIReady=()=>{
   player=new YT.Player("ytp",{width:"100%",height:"100%",playerVars:{playsinline:1,rel:0},
     events:{
       onReady:()=>{ready=true;if(cur()&&!isFile(cur()))player.loadVideoById(cur().id)},
-      onStateChange:e=>{if(isFile(cur()))return;playing=e.data===1;drawNow();if(e.data===0)step(1)},
+      onStateChange:e=>{if(isFile(cur()))return;playing=e.data===1;realPause=e.data===2;drawNow();if(e.data===0)step(1)},
       onError:()=>{if(isFile(cur()))return;$("bigA").textContent="이 노래는 여기서 못 틀어요. 다음 곡으로 넘어가요.";setTimeout(()=>step(1),1200)}
     }});
 };

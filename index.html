@@ -56,6 +56,8 @@ h2 em{font-style:normal;color:var(--blue)}
 .sugg .sq b{color:#4b5de0}
 .sugg .ic{color:var(--sub);font-size:14px}
 .when{color:#9a9aa2;font-size:12px}
+#moreBox{margin-top:12px}
+#moreBox[hidden]{display:none}
 .dur{display:inline-flex;align-items:center;gap:4px;background:#0b0b0c;color:#fff;font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;margin-right:4px;font-variant-numeric:tabular-nums;vertical-align:1px}
 .dur i{font-size:11px;opacity:.8}
 /* 보관함 방 */
@@ -154,6 +156,7 @@ nav button.on i{color:#4b5de0}
   <ul class="sugg" id="sugg" hidden></ul>
   <div class="msg" id="msg">노래를 누르면 재생, <i class="fa fa-plus"></i> 를 누르면 방에 담아요.</div>
   <ul class="rows" id="results"></ul>
+  <button class="btn ghost full" id="moreBox" hidden></button>
 </section>
 
 <!-- 보관함 -->
@@ -272,17 +275,20 @@ tx("readonly",st=>st.getAll()).then(list=>{for(const x of list||[])urls[x.id]=UR
 function cleanFile(id){if(String(id).startsWith("f_")&&!inAnyRoom(id))tx("readwrite",st=>st.delete(id)).catch(()=>{})}
 
 /* 검색 */
+const toSongs=j=>(j.items||[]).filter(x=>x.type==="stream"&&/v=/.test(x.url||"")).map(x=>{
+  const id=x.url.split("v=")[1].split("&")[0];
+  return{id,t:x.title,a:x.uploaderName||"",d:x.duration>0?x.duration:0,img:"https://i.ytimg.com/vi/"+id+"/mqdefault.jpg"}});
+async function getJson(url){
+  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),9000);
+  try{const r=await fetch(url,{signal:ctl.signal});return r.ok?await r.json():null}finally{clearTimeout(t)}
+}
+/* 첫 목록: 되는 서버를 찾아서 기억 (다음 목록도 같은 서버에서 받음) */
 async function search(q){
-  for(const s of SERVERS)for(const filter of ["music_songs","videos"]){
+  for(const server of SERVERS)for(const filter of ["music_songs","videos"]){
     try{
-      const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),9000);
-      const r=await fetch(s+"/search?q="+encodeURIComponent(q)+"&filter="+filter,{signal:ctl.signal});
-      clearTimeout(t);if(!r.ok)continue;
-      const j=await r.json();
-      const items=(j.items||[]).filter(x=>x.type==="stream"&&/v=/.test(x.url||"")).map(x=>{
-        const id=x.url.split("v=")[1].split("&")[0];
-        return{id,t:x.title,a:x.uploaderName||"",d:x.duration>0?x.duration:0,img:"https://i.ytimg.com/vi/"+id+"/mqdefault.jpg"}});
-      if(items.length)return items;
+      const j=await getJson(server+"/search?q="+encodeURIComponent(q)+"&filter="+filter);
+      const items=j?toSongs(j):[];
+      if(items.length)return{items,more:{server,filter,q,next:j.nextpage||null}};
     }catch(e){}
   }
   return null;
@@ -293,11 +299,34 @@ function saveQuery(q){qhist=[q,...qhist.filter(x=>x!==q)].slice(0,60);put("qhist
 async function doSearch(q){
   q=q.trim();if(!q)return;
   $("q").value=q;$("q").blur();hideSugg();saveQuery(q);
-  results=[];drawResults();$("msg").textContent="찾는 중…";
+  results=[];more=null;drawResults();$("msg").textContent="찾는 중…";$("moreBox").hidden=true;
   const r=await search(q);
   if(!r){$("msg").textContent="검색이 잠시 안 돼요. 조금 뒤 다시 눌러 주세요.";return}
-  results=r;$("msg").textContent="'"+q+"' "+r.length+"곡을 찾았어요.";drawResults();
+  results=r.items;more=r.more;lastQ=q;drawResults();showCount();
+  scrollTo(0,0);
 }
+/* 아래로 내리면 다음 목록을 이어서 불러오기 */
+let more=null,lastQ="",loadingMore=false;
+function showCount(){$("msg").textContent="'"+lastQ+"' "+results.length+"곡"+(more&&more.next?" · 아래로 내리면 더 나와요":"");
+  $("moreBox").hidden=!(more&&more.next);$("moreBox").innerHTML='<i class="fa fa-angle-double-down"></i> 더 불러오기'}
+async function loadMore(){
+  if(loadingMore||!more||!more.next||view!=="vSearch")return;
+  loadingMore=true;const m=more;
+  $("moreBox").innerHTML='<i class="fa fa-spinner fa-spin"></i> 더 불러오는 중…';
+  try{
+    const j=await getJson(m.server+"/nextpage/search?q="+encodeURIComponent(m.q)+"&filter="+m.filter+"&nextpage="+encodeURIComponent(m.next));
+    if(more!==m)return;
+    if(!j){$("moreBox").innerHTML='<i class="fa fa-refresh"></i> 다시 불러오기';return}
+    const seen=new Set(results.map(x=>x.id)),add=toSongs(j).filter(x=>!seen.has(x.id));
+    results=results.concat(add);more.next=j.nextpage||null;
+    $("results").insertAdjacentHTML("beforeend",add.map((s,k)=>rowHtml(s,results.length-add.length+k,"results","add")).join(""));
+    showCount();
+  }catch(e){$("moreBox").innerHTML='<i class="fa fa-refresh"></i> 다시 불러오기'}
+  finally{loadingMore=false;if(more===m)setTimeout(checkMore,300)}
+}
+function checkMore(){const b=$("moreBox");if(!b.hidden&&b.getBoundingClientRect().top<innerHeight+400)loadMore()}
+addEventListener("scroll",checkMore,{passive:true});
+$("moreBox").onclick=loadMore;
 $("f").addEventListener("submit",e=>{e.preventDefault();doSearch($("q").value)});
 
 /* 초성 검색: "ㅇㅇㅇ" → "아이유" */
@@ -584,8 +613,11 @@ function lockScreen(){
   if(locked)return;locked=true;
   const s=cur();$("lockT").textContent=s?s.t:"";$("lockA").textContent=s?s.a:"";
   $("lock").classList.add("on");
+  setTop("#000000");
 }
-function unlockScreen(){locked=false;clearTimeout(dimT);$("lock").classList.remove("on","touch");lastTouch=Date.now()}
+/* 아이폰 맨 위(시계·배터리 자리) 색을 바꾸기 */
+function setTop(c){document.querySelector('meta[name="theme-color"]').setAttribute("content",c);document.documentElement.style.background=c;document.body.style.background=c}
+function unlockScreen(){locked=false;clearTimeout(dimT);$("lock").classList.remove("on","touch");lastTouch=Date.now();setTop("#ececec")}
 function stopAll(){try{au.pause()}catch(e){}if(player&&ready)try{player.pauseVideo()}catch(e){}}
 $("lockNow").onclick=lockScreen;
 $("autoBtn").onclick=()=>{autoLock=!autoLock;put("autoLock",autoLock);drawAuto()};

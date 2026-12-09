@@ -835,10 +835,10 @@ function unlockScreen(){locked=false;clearTimeout(dimT);$("lock").classList.remo
 function stopAll(){try{au.pause()}catch(e){}if(player&&ready)try{player.pauseVideo()}catch(e){}}
 $("lockNow").onclick=lockScreen;
 $("autoBtn").onclick=()=>{autoLock=!autoLock;put("autoLock",autoLock);drawAuto()};
-/* 화면을 만질 때마다 시간을 기록 → 재생 중에 10초 동안 안 만지면 저절로 잠금 */
+/* 화면을 만질 때마다 시간을 기록 → 재생 중에 10초 동안 안 만지면 저절로 잠금 (가사 탭에서는 잠그지 않음) */
 addEventListener("pointerdown",()=>{if(!locked)lastTouch=Date.now()},true);
 setInterval(()=>{
-  if(autoLock&&playing&&!locked&&!$("sheetBg").classList.contains("on")&&Date.now()-lastTouch>10000)lockScreen();
+  if(autoLock&&playing&&!locked&&view!=="vLyr"&&!$("sheetBg").classList.contains("on")&&Date.now()-lastTouch>10000)lockScreen();
 },1000);
 /* 정지 버튼을 3초 누르고 있기 */
 let dimT=null;

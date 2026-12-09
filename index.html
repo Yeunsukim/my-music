@@ -99,6 +99,13 @@ nav button.on i{color:#4b5de0}
 .newrow{display:flex;gap:8px;margin:6px 0 10px}
 .newrow input{flex:1;height:48px;border-radius:12px;border:1px solid var(--line);padding:0 12px;background:var(--card)}
 .full{width:100%;margin-top:4px}
+.filebtn{position:relative;overflow:hidden}
+.filebtn input{position:absolute;inset:0;opacity:0;font-size:0;cursor:pointer}
+#slotBig img,#slotMini img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
+.prog{align-self:stretch;display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--sub);font-variant-numeric:tabular-nums;margin-top:12px}
+.prog[hidden]{display:none}
+.prog input{flex:1;accent-color:#4b5de0;height:28px}
+.tip.ok{color:#2f6b4f;font-weight:600}
 @media(prefers-reduced-motion:no-preference){#sheet{animation:up .22s ease-out}@keyframes up{from{transform:translateY(40px);opacity:.5}}}
 </style>
 </head>
@@ -133,6 +140,7 @@ nav button.on i{color:#4b5de0}
     <div class="acts">
       <button class="btn blue" id="playAll"><i class="fa fa-play"></i> 전체 재생</button>
       <button class="btn ghost" id="shuffle"><i class="fa fa-random"></i> 섞어서</button>
+      <label class="btn ghost filebtn"><i class="fa fa-file-audio-o"></i> 내 파일 넣기<input type="file" id="fileIn" accept="audio/*,.mp3,.m4a,.aac,.wav,.flac" multiple></label>
       <button class="btn ghost" id="delRoom"><i class="fa fa-trash-o"></i> 방 지우기</button>
     </div>
     <div class="msg" id="roomMsg"></div>
@@ -146,18 +154,20 @@ nav button.on i{color:#4b5de0}
     <div id="slotBig"></div>
     <div id="bigT">아직 고른 노래가 없어요</div>
     <div id="bigA">찾기에서 노래를 골라 보세요</div>
+    <div class="prog" id="prog" hidden><span id="tNow">0:00</span><input type="range" id="seek" min="0" max="100" step="1" value="0" aria-label="재생 위치"><span id="tEnd">0:00</span></div>
     <div class="ctl">
       <button id="prev" aria-label="이전 곡"><i class="fa fa-step-backward"></i></button>
       <button id="play" class="main" aria-label="재생 또는 멈춤"><i class="fa fa-play"></i></button>
       <button id="next" aria-label="다음 곡"><i class="fa fa-step-forward"></i></button>
     </div>
-    <div class="tip"><i class="fa fa-info-circle"></i> 화면을 켜 둔 채로 들어 주세요. 화면이 꺼지면 유튜브가 재생을 멈춰요.</div>
+    <div class="tip" id="tip"></div>
     <h3>다음에 나올 곡</h3>
     <ul class="rows" id="queue"></ul>
   </div>
 </section>
 
 <div id="yt"><div id="ytp"></div></div>
+<audio id="au" preload="auto" playsinline></audio>
 
 <div id="mini">
   <button id="slotMini" aria-label="재생 화면 열기"></button>
@@ -195,6 +205,14 @@ const saveRooms=()=>put("rooms",rooms);
 
 let results=[],openRoom=null,view="vSearch",queue=[],idx=-1,player=null,ready=false,playing=false;
 const cur=()=>queue[idx];
+const ICON="apple-touch-icon.png",isFile=s=>!!s&&s.kind==="file",au=$("au");
+
+/* 내 파일 저장소 (아이폰 안에 노래 파일을 보관) */
+const DB=new Promise((ok,no)=>{try{const r=indexedDB.open("myMusic",1);r.onupgradeneeded=()=>r.result.createObjectStore("files",{keyPath:"id"});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}});
+const tx=(m,f)=>DB.then(db=>new Promise((ok,no)=>{const t=db.transaction("files",m),q=f(t.objectStore("files"));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error)}));
+const urls={};
+tx("readonly",st=>st.getAll()).then(list=>{for(const x of list||[])urls[x.id]=URL.createObjectURL(x.blob)}).catch(()=>{});
+function cleanFile(id){if(String(id).startsWith("f_")&&!inAnyRoom(id))tx("readwrite",st=>st.delete(id)).catch(()=>{})}
 
 /* 검색 */
 async function search(q){
@@ -226,7 +244,7 @@ function rowHtml(s,i,list,mode){
   const btn=mode==="add"?`<button class="ic ${inAnyRoom(s.id)?"on":""}" data-act="add" data-i="${i}" aria-label="방에 담기"><i class="fa ${inAnyRoom(s.id)?"fa-check":"fa-plus"}"></i></button>`
     :mode==="del"?`<button class="ic" data-act="del" data-i="${i}" aria-label="방에서 빼기"><i class="fa fa-times"></i></button>`:"";
   return `<li class="row ${now?"now":""}"><button class="pick" data-act="play" data-list="${list}" data-i="${i}">
-    <img src="${esc(s.img)}" alt="" loading="lazy"><span><span class="t">${now?'<i class="fa fa-volume-up"></i> ':""}${esc(s.t)}</span><span class="a">${esc(s.a)}</span></span></button>${btn}</li>`;
+    <img src="${esc(s.img||ICON)}" alt="" loading="lazy"><span><span class="t">${now?'<i class="fa fa-volume-up"></i> ':""}${esc(s.t)}</span><span class="a">${esc(s.a)}</span></span></button>${btn}</li>`;
 }
 function drawResults(){$("results").innerHTML=results.map((s,i)=>rowHtml(s,i,"results","add")).join("")}
 
@@ -242,7 +260,7 @@ function drawRoom(){
   if(!r){openRoom=null;$("libHome").hidden=false;$("libRoom").hidden=true;drawRooms();return}
   $("libHome").hidden=true;$("libRoom").hidden=false;
   $("roomName").textContent=r.name;
-  $("roomMsg").textContent=r.songs.length?r.songs.length+"곡이 있어요.":"아직 비었어요. 찾기에서 + 를 눌러 이 방에 담아 보세요.";
+  $("roomMsg").textContent=r.songs.length?r.songs.length+"곡이 있어요.":"아직 비었어요. 찾기에서 + 를 누르거나, '내 파일 넣기'로 아이폰에 있는 노래를 넣어 보세요.";
   $("roomSongs").innerHTML=r.songs.map((s,i)=>rowHtml(s,i,"room","del")).join("");
 }
 function drawLib(){openRoom?drawRoom():drawRooms()}
@@ -259,8 +277,28 @@ $("delRoom").onclick=()=>{
   const r=roomObj();if(!r)return;
   sheet(`<h4>"${esc(r.name)}" 방을 지울까요?</h4><p>방 안의 ${r.songs.length}곡 목록도 함께 사라져요. 되돌릴 수 없어요.</p>
     <button class="btn full" id="yesDel" style="background:#d6402b">지우기</button><button class="btn ghost full" data-close>그대로 두기</button>`);
-  $("yesDel").onclick=()=>{rooms=rooms.filter(x=>x.id!==r.id);saveRooms();openRoom=null;closeSheet();drawLib()};
+  $("yesDel").onclick=()=>{rooms=rooms.filter(x=>x.id!==r.id);saveRooms();r.songs.forEach(x=>cleanFile(x.id));openRoom=null;closeSheet();drawLib()};
 };
+
+/* 내 파일 넣기: 아이폰 '파일' 앱에서 고른 노래를 이 방에 저장 */
+$("fileIn").addEventListener("change",async e=>{
+  const r=roomObj(),files=[...e.target.files];e.target.value="";
+  if(!r||!files.length)return;
+  let n=0;$("roomMsg").textContent="파일 넣는 중… (0/"+files.length+")";
+  for(const f of files){
+    try{
+      const id="f_"+uid()+uid(),blob=new Blob([await f.arrayBuffer()],{type:f.type||"audio/mpeg"});
+      await tx("readwrite",st=>st.put({id,blob}));
+      urls[id]=URL.createObjectURL(blob);
+      const base=f.name.replace(/\.[^.]+$/,""),parts=base.split(" - ");
+      r.songs.push({id,kind:"file",t:parts.length>1?parts.slice(1).join(" - "):base,a:parts.length>1?parts[0]:"내 파일",img:ICON});
+      saveRooms();n++;$("roomMsg").textContent="파일 넣는 중… ("+n+"/"+files.length+")";
+    }catch(err){}
+  }
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(err){}
+  drawRoom();
+  $("roomMsg").textContent=n+"곡을 넣었어요. 내 파일은 화면이 꺼져도 들려요."+(n<files.length?" ("+(files.length-n)+"개는 못 넣었어요)":"");
+});
 
 /* 아래에서 올라오는 창 */
 function sheet(html){$("sheet").innerHTML=html;$("sheetBg").classList.add("on")}
@@ -284,7 +322,7 @@ function addSheet(song){
       <button class="btn full" data-close>다 했어요</button>`);
     $("sheet").querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{
       const r=rooms.find(x=>x.id===b.dataset.r);
-      if(r.songs.some(s=>s.id===song.id))r.songs=r.songs.filter(s=>s.id!==song.id);else r.songs.push(song);
+      if(r.songs.some(s=>s.id===song.id)){r.songs=r.songs.filter(s=>s.id!==song.id);cleanFile(song.id)}else r.songs.push(song);
       saveRooms();draw();drawResults();drawLib();});
     $("mk").onclick=()=>newRoomSheet(draw);
   };
@@ -296,7 +334,7 @@ document.addEventListener("click",e=>{
   const b=e.target.closest("[data-act]");if(!b)return;
   const i=+b.dataset.i,act=b.dataset.act;
   if(act==="add")return addSheet(results[i]);
-  if(act==="del"){const r=roomObj();r.songs.splice(i,1);saveRooms();drawRoom();return}
+  if(act==="del"){const r=roomObj();const [gone]=r.songs.splice(i,1);saveRooms();cleanFile(gone.id);drawRoom();return}
   const list=b.dataset.list;
   if(list==="results")startQueue(results.slice(),i);
   else if(list==="room")startQueue(roomObj().songs.slice(),i);
@@ -318,11 +356,36 @@ $("slotMini").onclick=$("miniInfo").onclick=()=>go("vNow");
 function startQueue(list,i){queue=list;idx=i;playCur()}
 function playCur(){
   const s=cur();if(!s)return;
-  if(player&&ready)player.loadVideoById(s.id);
-  setMedia(s);drawNow();
+  if(isFile(s)){
+    if(player&&ready)try{player.pauseVideo()}catch(e){}
+    setMedia(s);drawNow();
+    if(!urls[s.id]){$("bigA").textContent="이 파일을 찾을 수 없어요. 방에서 다시 넣어 주세요.";return}
+    au.src=urls[s.id];au.play().catch(()=>{});
+  }else{
+    au.pause();
+    if(player&&ready)player.loadVideoById(s.id);
+    setMedia(s);drawNow();
+  }
 }
 function step(d){if(!queue.length)return;idx=(idx+d+queue.length)%queue.length;playCur()}
-function toggle(){if(!player||!ready||idx<0)return;playing?player.pauseVideo():player.playVideo()}
+function toggle(){
+  const s=cur();if(!s)return;
+  if(isFile(s)){if(!au.src)return playCur();au.paused?au.play().catch(()=>{}):au.pause()}
+  else if(player&&ready)playing?player.pauseVideo():player.playVideo();
+}
+/* 내 파일 재생기의 상태 */
+const fmt=t=>isFinite(t)?Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0"):"0:00";
+let dragging=false;
+au.addEventListener("play",()=>{if(isFile(cur())){playing=true;drawNow()}});
+au.addEventListener("pause",()=>{if(isFile(cur())){playing=false;drawNow()}});
+au.addEventListener("ended",()=>{if(isFile(cur()))step(1)});
+au.addEventListener("timeupdate",()=>{
+  if(!isFile(cur()))return;
+  $("tNow").textContent=fmt(au.currentTime);$("tEnd").textContent=fmt(au.duration);
+  if(!dragging&&au.duration)$("seek").value=Math.round(au.currentTime/au.duration*100);
+});
+$("seek").addEventListener("input",()=>{dragging=true;if(au.duration)$("tNow").textContent=fmt($("seek").value/100*au.duration)});
+$("seek").addEventListener("change",()=>{dragging=false;if(au.duration)au.currentTime=$("seek").value/100*au.duration});
 $("prev").onclick=()=>step(-1);$("next").onclick=$("miniNext").onclick=()=>step(1);
 $("play").onclick=$("miniPlay").onclick=toggle;
 
@@ -330,6 +393,11 @@ function drawNow(){
   const s=cur();
   $("bigT").textContent=s?s.t:"아직 고른 노래가 없어요";
   $("bigA").textContent=s?s.a:"찾기에서 노래를 골라 보세요";
+  const f=isFile(s),pic=f?`<img src="${ICON}" alt="">`:"";
+  $("prog").hidden=!f;
+  if($("slotBig").innerHTML!==pic){$("slotBig").innerHTML=pic;$("slotMini").innerHTML=pic}
+  $("tip").className="tip"+(f?" ok":"");
+  $("tip").innerHTML=f?'<i class="fa fa-moon-o"></i> 내 파일은 화면이 꺼져도 계속 들려요.':s?'<i class="fa fa-info-circle"></i> 유튜브 노래는 화면을 켜 둔 채로 들어 주세요.':"";
   $("queue").innerHTML=queue.map((x,i)=>rowHtml(x,i,"queue","")).join("");
   const ic=`<i class="fa ${playing?"fa-pause":"fa-play"}"></i>`;
   $("play").innerHTML=ic;$("miniPlay").innerHTML=ic;
@@ -344,7 +412,7 @@ function drawMini(){
 }
 /* 유튜브 화면을 큰 칸 또는 미니 칸 위에 겹쳐 놓기 (다시 불러오지 않도록 옮기기만 함) */
 function placeVideo(){
-  const y=$("yt"),slot=view==="vNow"?$("slotBig"):($("mini").classList.contains("on")?$("slotMini"):null);
+  const y=$("yt"),s=cur(),slot=(!s||isFile(s))?null:view==="vNow"?$("slotBig"):($("mini").classList.contains("on")?$("slotMini"):null);
   y.classList.toggle("mini",slot===$("slotMini"));y.classList.toggle("big",slot===$("slotBig"));
   if(!slot){Object.assign(y.style,{left:"-999px",top:"0px",width:"10px",height:"10px"});return}
   const r=slot.getBoundingClientRect();
@@ -356,9 +424,11 @@ addEventListener("resize",placeVideo);
 function setMedia(s){
   if(!("mediaSession" in navigator))return;
   try{
-    navigator.mediaSession.metadata=new MediaMetadata({title:s.t,artist:s.a,artwork:[{src:s.img,sizes:"320x180",type:"image/jpeg"}]});
-    navigator.mediaSession.setActionHandler("play",()=>player.playVideo());
-    navigator.mediaSession.setActionHandler("pause",()=>player.pauseVideo());
+    const art=isFile(s)?[{src:new URL(ICON,location.href).href,sizes:"180x180",type:"image/png"}]:[{src:s.img,sizes:"320x180",type:"image/jpeg"}];
+    navigator.mediaSession.metadata=new MediaMetadata({title:s.t,artist:s.a,artwork:art});
+    navigator.mediaSession.setActionHandler("play",()=>isFile(cur())?au.play():player.playVideo());
+    navigator.mediaSession.setActionHandler("pause",()=>isFile(cur())?au.pause():player.pauseVideo());
+    navigator.mediaSession.setActionHandler("seekto",d=>{if(isFile(cur()))au.currentTime=d.seekTime});
     navigator.mediaSession.setActionHandler("nexttrack",()=>step(1));
     navigator.mediaSession.setActionHandler("previoustrack",()=>step(-1));
   }catch(e){}
@@ -367,9 +437,9 @@ function setMedia(s){
 window.onYouTubeIframeAPIReady=()=>{
   player=new YT.Player("ytp",{width:"100%",height:"100%",playerVars:{playsinline:1,rel:0},
     events:{
-      onReady:()=>{ready=true;if(cur())player.loadVideoById(cur().id)},
-      onStateChange:e=>{playing=e.data===1;drawNow();if(e.data===0)step(1)},
-      onError:()=>{$("bigA").textContent="이 노래는 여기서 못 틀어요. 다음 곡으로 넘어가요.";setTimeout(()=>step(1),1200)}
+      onReady:()=>{ready=true;if(cur()&&!isFile(cur()))player.loadVideoById(cur().id)},
+      onStateChange:e=>{if(isFile(cur()))return;playing=e.data===1;drawNow();if(e.data===0)step(1)},
+      onError:()=>{if(isFile(cur()))return;$("bigA").textContent="이 노래는 여기서 못 틀어요. 다음 곡으로 넘어가요.";setTimeout(()=>step(1),1200)}
     }});
 };
 const sc=document.createElement("script");sc.src="https://www.youtube.com/iframe_api";document.body.appendChild(sc);

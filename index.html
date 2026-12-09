@@ -18,10 +18,12 @@
   --sb:env(safe-area-inset-bottom);--nav:64px;--mini:68px}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif}
-body{padding-bottom:calc(var(--nav) + var(--mini) + var(--sb) + 24px)}
+html{background:#0b0b0c}
+body{min-height:100vh;padding-bottom:calc(var(--nav) + var(--mini) + var(--sb) + 24px)}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
 input{font:inherit;font-size:16px}
-.bar{position:sticky;top:0;z-index:5;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:linear-gradient(var(--bg) 70%,#ececec00)}
+.bar{position:sticky;top:0;z-index:5;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:#0b0b0c;margin-bottom:6px}
+.ver2{font-size:11px;font-weight:600;color:#0b0b0c99;margin-left:6px;letter-spacing:0}
 .pill{display:flex;align-items:center;gap:8px;background:var(--blue);border-radius:10px;padding:6px 6px 6px 12px;box-shadow:0 2px 0 #0001}
 .logo{font-weight:900;letter-spacing:-.04em;font-size:17px;flex:1}
 .chip{background:#ffffffb3;border:1px solid #0b0b0c22;border-radius:7px;padding:5px 10px;font-size:12px;font-weight:600;display:flex;gap:6px;align-items:center}
@@ -148,7 +150,7 @@ nav button.on i{color:#4b5de0}
 <body>
 <div class="bar">
   <div class="pill">
-    <span class="logo">내 음악</span>
+    <span class="logo">내 음악<span class="ver2">12.9 저녁 7:40판</span></span>
     <span class="chip" id="chipNow"><i class="fa fa-music"></i> 쉬는 중</span>
   </div>
 </div>
@@ -179,7 +181,7 @@ nav button.on i{color:#4b5de0}
         <button class="btn ghost" id="bkPaste"><i class="fa fa-download"></i> 백업 되살리기</button>
       </div>
       <p class="msg" id="bkMsg"></p>
-      <p class="ver">앱 버전 <b id="ver">12월 9일 저녁 7:20</b></p>
+      <p class="ver">앱 버전 <b id="ver">12월 9일 저녁 7:40</b></p>
     </div>
   </div>
   <div id="libRoom" hidden>
@@ -659,8 +661,8 @@ function lockScreen(){
   setTop("#000000");
 }
 /* 아이폰 맨 위(시계·배터리 자리) 색을 바꾸기 */
-function setTop(c){document.documentElement.style.background=c;document.body.style.background=c}
-function unlockScreen(){locked=false;clearTimeout(dimT);$("lock").classList.remove("on","touch");lastTouch=Date.now();setTop("#ececec")}
+function setTop(c){document.body.style.background=c}
+function unlockScreen(){locked=false;clearTimeout(dimT);$("lock").classList.remove("on","touch");lastTouch=Date.now();setTop("")}
 function stopAll(){try{au.pause()}catch(e){}if(player&&ready)try{player.pauseVideo()}catch(e){}}
 $("lockNow").onclick=lockScreen;
 $("autoBtn").onclick=()=>{autoLock=!autoLock;put("autoLock",autoLock);drawAuto()};

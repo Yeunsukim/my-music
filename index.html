@@ -106,7 +106,17 @@ h2 em{font-style:normal;background:linear-gradient(90deg,#6f82ff,#a3b0ff,#6f82ff
 .room::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent 30%,#0008)}
 .room .rd{position:absolute;right:-26px;top:-26px;width:96px;height:96px;opacity:.9;z-index:-1}
 .room b{position:relative;font-size:25px;font-weight:900;letter-spacing:-.05em;line-height:1}
-.room span{position:relative;font-size:12.5px;font-weight:600;opacity:.85;margin-top:6px}
+.room .cnt{position:relative;font-size:12.5px;font-weight:600;opacity:.85;margin-top:6px}
+.room .ill{position:absolute;inset:0;width:100%;height:100%;z-index:-2}
+.room.g::after{background:linear-gradient(transparent 45%,#0000004d)}
+.room.c1.g::after{background:linear-gradient(transparent 50%,#ffffff59)}
+.tt{position:absolute;width:76px;height:76px;z-index:1;filter:drop-shadow(0 8px 12px #0007);pointer-events:none}
+.tt svg{width:100%;height:100%;display:block;overflow:visible}
+.tt.tl{left:-14px;top:-14px}
+.tt.br{right:-14px;bottom:-14px}
+.tt .rec{transform-box:view-box;transform-origin:50px 50px}
+.tt .arm{transform-box:view-box;transform-origin:92px 10px}
+.room.on{outline:3px solid #8ea0ff;outline-offset:2px}
 .room.c1{background:linear-gradient(140deg,#a3b0ff,#7286ff);color:var(--ink)}.room.c1::after{background:linear-gradient(transparent 40%,#ffffff40)}.room.c1 img{opacity:.3;mix-blend-mode:multiply}
 .room.c2{background:linear-gradient(140deg,#2a2a33,#0b0b0c)}.room.c3{background:linear-gradient(140deg,#ff8a5c,#e0532d)}.room.c4{background:linear-gradient(140deg,#4e9c76,#245a42)}.room.c5{background:linear-gradient(140deg,#8b6fe0,#5a3fb0)}
 .room.new{background:transparent;box-shadow:none;border:2px dashed #b4b4bc;color:var(--sub);align-items:center;justify-content:center;gap:8px;font-weight:700}
@@ -204,6 +214,12 @@ nav button.on i{background:#dfe4ff;color:var(--deep);transform:translateY(-1px)}
   #sheet{animation:up .3s cubic-bezier(.2,.8,.2,1)}
   #sheetBg.on{animation:fade .2s}
   .room:active img{transform:scale(1.06)}
+  /* 바늘이 레코드 위로 내려앉은 뒤 레코드가 돎 */
+  @keyframes armDrop{0%{transform:rotate(-34deg)}70%{transform:rotate(3deg)}100%{transform:rotate(0)}}
+  @keyframes armWob{0%,100%{transform:rotate(0)}50%{transform:rotate(1.2deg)}}
+  .tt .arm{animation:armDrop .9s cubic-bezier(.3,1,.4,1) both,armWob 2.4s ease-in-out 1s infinite;animation-delay:calc(var(--i,0)*120ms + .25s),calc(var(--i,0)*120ms + 1.2s)}
+  .tt .rec{animation:spin 6s linear infinite;animation-delay:calc(var(--i,0)*120ms + .9s)}
+  .room.on .tt .rec{animation-duration:1.6s}
 }
 
 /* 주머니 잠금: 화면 전체를 덮어서 아무것도 눌리지 않게 함 */
@@ -474,9 +490,28 @@ function drawRooms(){
   $("rooms").innerHTML=rooms.map((r,i)=>{
     const st=`style="--i:${i}"`;
     const c=COLORS.indexOf(r.color||COLORS[i%COLORS.length])+1,cover=r.songs[0];
-    return `<button class="room c${c||1}" ${st} data-room="${esc(r.id)}">${cover?`<img src="${esc(cover.img)}" alt="">`:""}<b>${esc(r.name)}</b><span>${r.songs.length}곡</span></button>`;
+    const g=genreOf(r.name),art=g?ART[g]:cover?`<img src="${esc(cover.img)}" alt="">`:ART.etc;
+    return `<button class="room c${c||1}${g?" g":""}" ${st} data-room="${esc(r.id)}">${art}<span class="tt ${i%2?"br":"tl"}">${TT}</span><b>${esc(r.name)}</b><span class="cnt">${r.songs.length}곡</span></button>`;
   }).join("")+`<button class="room new" style="--i:${rooms.length}" id="newRoom"><i class="fa fa-plus-circle"></i>새 방 만들기</button>`;
+  markRooms();
 }
+/* 지금 나오는 노래가 든 방은 레코드가 빨리 돎 */
+function markRooms(){
+  const s=cur();
+  document.querySelectorAll("#rooms .room[data-room]").forEach(b=>{
+    const r=rooms.find(x=>x.id===b.dataset.room);
+    b.classList.toggle("on",!!(s&&playing&&r&&r.songs.some(x=>x.id===s.id)));
+  });
+}
+/* 장르 그림 */
+const genreOf=n=>/가요|트로트|발라드|k-?pop/i.test(n)?"kpop":/클래식|classic|피아노/i.test(n)?"classic":/팝|pop/i.test(n)?"pop":"";
+const ART={
+kpop:`<svg class="ill" viewBox="0 0 160 136" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="#ffffff" stroke-linecap="round" opacity=".55"><path d="M62 40a34 34 0 0 0 0 44" stroke-width="3"/><path d="M50 30a50 50 0 0 0 0 64" stroke-width="3" opacity=".6"/><path d="M152 40a34 34 0 0 1 0 44" stroke-width="3"/></g><g transform="translate(106 62) rotate(18)"><rect x="-20" y="-46" width="40" height="56" rx="20" fill="#0b0b0c"/><g stroke="#ffffff30" stroke-width="2"><path d="M-16 -36h32M-19 -28h38M-20 -20h40M-20 -12h40M-19 -4h38"/></g><path d="M-14 -40a18 18 0 0 1 12-6" stroke="#ffffff70" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="-22" y="6" width="44" height="9" rx="4" fill="#c9d0ff"/><path d="M-9 15h18l-4 58h-10z" fill="#0b0b0c"/><rect x="-6" y="30" width="12" height="4" rx="2" fill="#8ea0ff"/></g><g fill="#fff"><circle cx="34" cy="26" r="2.5"/><circle cx="142" cy="18" r="2"/><path d="M28 70l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></g></svg>`,
+classic:`<svg class="ill" viewBox="0 0 160 136" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g transform="translate(0 0)"><rect x="0" y="0" width="160" height="48" fill="#f4f4f7"/>${Array.from({length:11},(_,k)=>`<line x1="${(k+1)*14.5}" y1="0" x2="${(k+1)*14.5}" y2="48" stroke="#c8c8d0" stroke-width="1"/>`).join("")}${[1,2,4,5,6,8,9].map(k=>`<rect x="${k*14.5-4.5}" y="0" width="9" height="29" rx="1.5" fill="#0b0b0c"/>`).join("")}<rect x="0" y="46" width="160" height="4" fill="#8ea0ff"/></g><g fill="#8ea0ff"><ellipse cx="96" cy="94" rx="8" ry="6" transform="rotate(-20 96 94)"/><rect x="102" y="62" width="3" height="32"/><path d="M105 62c8 4 14 9 12 20-2-7-6-10-12-12z"/><ellipse cx="126" cy="84" rx="7" ry="5" transform="rotate(-20 126 84)" opacity=".7"/><rect x="131" y="58" width="2.6" height="26" opacity=".7"/><ellipse cx="146" cy="78" rx="7" ry="5" transform="rotate(-20 146 78)" opacity=".7"/><rect x="151" y="52" width="2.6" height="26" opacity=".7"/><rect x="131" y="56" width="22.6" height="5" transform="skewY(-12) translate(0 28)" opacity=".7"/></g><g fill="none" stroke="#ffffff22"><path d="M70 70h90M70 78h90M70 86h90M70 94h90M70 102h90"/></g></svg>`,
+pop:`<svg class="ill" viewBox="0 0 160 136" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g transform="translate(108 70)"><path d="M-36 6a36 36 0 0 1 72 0" fill="none" stroke="#0b0b0c" stroke-width="9" stroke-linecap="round"/><rect x="-46" y="0" width="22" height="36" rx="10" fill="#0b0b0c"/><rect x="24" y="0" width="22" height="36" rx="10" fill="#0b0b0c"/><rect x="-42" y="6" width="9" height="24" rx="4.5" fill="#ffd2bf"/><rect x="33" y="6" width="9" height="24" rx="4.5" fill="#ffd2bf"/></g><g fill="#fff"><path d="M44 30l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/><path d="M150 22l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" opacity=".8"/><path d="M76 104l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" opacity=".7"/><circle cx="66" cy="20" r="3"/><circle cx="140" cy="118" r="2.5" opacity=".7"/></g><g fill="none" stroke="#ffffff66" stroke-width="3" stroke-linecap="round"><path d="M56 70q8-10 16 0t16 0"/></g></svg>`,
+etc:`<svg class="ill" viewBox="0 0 160 136" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="#ffffff" opacity=".85"><ellipse cx="98" cy="92" rx="11" ry="8" transform="rotate(-20 98 92)"/><rect x="106" y="40" width="4" height="52"/><ellipse cx="136" cy="82" rx="11" ry="8" transform="rotate(-20 136 82)"/><rect x="144" y="30" width="4" height="52"/><path d="M106 40l42-10v10l-42 10z"/></g><g fill="#fff" opacity=".6"><circle cx="40" cy="28" r="3"/><path d="M60 60l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></g></svg>`};
+/* 바늘이 얹힌 레코드판 */
+const TT=`<svg viewBox="0 0 100 100" aria-hidden="true"><g class="rec"><circle cx="50" cy="50" r="44" fill="#0c0c10"/><g fill="none" stroke="#ffffff16" stroke-width="1"><circle cx="50" cy="50" r="38"/><circle cx="50" cy="50" r="32"/><circle cx="50" cy="50" r="26"/></g><path d="M16 36a36 36 0 0 1 18-18" stroke="#ffffff55" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="50" cy="50" r="14" fill="#8ea0ff"/><circle cx="50" cy="50" r="14" fill="none" stroke="#ffffff66" stroke-width=".8"/><circle cx="54" cy="45" r="2" fill="#ffffff90"/><circle cx="50" cy="50" r="2" fill="#0c0c10"/></g><g class="arm"><circle cx="92" cy="10" r="6.5" fill="#d9dbe6" stroke="#0b0b0c" stroke-width="1.5"/><circle cx="92" cy="10" r="2.2" fill="#0b0b0c"/><path d="M92 10L78 50L66 60" fill="none" stroke="#e9ebf3" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><rect x="60" y="56" width="10" height="7" rx="1.5" fill="#0b0b0c" transform="rotate(-38 65 59.5)"/></g></svg>`;
 function drawRoom(){
   const r=rooms.find(x=>x.id===openRoom);
   if(!r){openRoom=null;$("libHome").hidden=false;$("libRoom").hidden=true;drawRooms();return}
@@ -662,7 +697,7 @@ function drawNow(){
   $("play").innerHTML=ic;$("miniPlay").innerHTML=ic;
   $("chipNow").innerHTML=playing?EQ+"재생 중":'<i class="fa fa-pause-circle-o"></i> 쉬는 중';
   if(locked&&s){$("lockT").textContent=s.t;$("lockA").textContent=s.a}
-  drawResults();if(view==="vLib")drawLib();if(view==="vHist")drawHist();drawMini();
+  drawResults();if(view==="vLib"){if(openRoom)drawRoom();else markRooms()}if(view==="vHist")drawHist();drawMini();
 }
 function drawMini(){
   const s=cur();

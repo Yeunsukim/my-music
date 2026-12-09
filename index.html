@@ -20,10 +20,10 @@
    TYPE   프리텐다드 900/800 제목, 400 본문 */
 :root{--bg:#ececec;--ink:#0b0b0c;--sub:#6b6b72;--line:#e2e2e6;--blue:#8ea0ff;--deep:#4b5de0;--card:#fff;--dark:#0e0e10;
   --sh:0 1px 2px #0000000d,0 10px 30px -14px #1a1d4a33;--r:18px;
-  --sb:env(safe-area-inset-bottom);--nav:66px;--mini:70px}
+  --sb:env(safe-area-inset-bottom);--nav:56px;--nb:max(4px,calc(var(--sb) - 14px));--mini:70px}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;-webkit-font-smoothing:antialiased}
-body{min-height:100vh;padding-bottom:calc(var(--nav) + var(--mini) + var(--sb) + 28px)}
+body{min-height:100vh;padding-bottom:calc(var(--nav) + var(--mini) + var(--nb) + 28px)}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0;transition:transform .15s ease,background-color .2s,color .2s}
 button:active{transform:scale(.95)}
 input{font:inherit;font-size:16px}
@@ -155,7 +155,7 @@ h3{font-size:15px;font-weight:800;margin:10px 4px 10px;text-align:left;align-sel
 #yt.big{border-radius:24px}
 
 /* 미니 플레이어 + 하단 메뉴 */
-#mini{position:fixed;left:10px;right:10px;bottom:calc(var(--nav) + var(--sb) + 8px);height:var(--mini);z-index:7;background:#121216f0;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);color:#fff;border-radius:20px;display:none;align-items:center;gap:10px;padding:9px;box-shadow:0 16px 36px -14px #000c}
+#mini{position:fixed;left:10px;right:10px;bottom:calc(var(--nav) + var(--nb) + 8px);height:var(--mini);z-index:7;background:#121216f0;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);color:#fff;border-radius:20px;display:none;align-items:center;gap:10px;padding:9px;box-shadow:0 16px 36px -14px #000c}
 #mini.on{display:flex}
 #slotMini{width:52px;height:52px;flex:none;border-radius:13px;background:#2a2a30;overflow:hidden;display:grid;place-items:center}
 #mini .info{flex:1;text-align:left}
@@ -164,11 +164,11 @@ h3{font-size:15px;font-weight:800;margin:10px 4px 10px;text-align:left;align-sel
 #mini .ic{color:#fff}
 #mini #miniPlay{background:#fff;color:var(--ink);border-radius:50%}
 #mini .eq{color:var(--blue)}
-nav{position:fixed;left:0;right:0;bottom:0;z-index:9;display:flex;padding:6px 8px calc(6px + var(--sb));background:#f7f7f9e6;-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border-top:1px solid #0000000f}
-nav button{flex:1;height:calc(var(--nav) - 12px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11.5px;font-weight:600;color:#8a8a92}
-nav i{font-size:19px;width:52px;height:28px;border-radius:14px;display:grid;place-items:center;transition:background-color .25s,color .25s,transform .25s}
-nav button.on{color:var(--ink);font-weight:800}
-nav button.on i{background:#dfe4ff;color:var(--deep);transform:translateY(-1px)}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:9;display:flex;padding:4px 6px var(--nb);background:#f7f7f9eb;-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border-top:1px solid #0000000f}
+nav button{flex:1;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:12.5px;font-weight:600;color:#7a7a82}
+nav button .fa{font-size:22px;width:58px;height:30px;line-height:30px;text-align:center;border-radius:15px;display:block;transition:background-color .25s,color .25s}
+nav button.on{color:var(--deep);font-weight:800}
+nav button.on .fa{background:#dfe4ff;color:var(--deep)}
 
 /* 아래에서 올라오는 창 */
 #sheetBg{position:fixed;inset:0;z-index:20;background:#0b0b0c73;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);display:none}
@@ -254,7 +254,7 @@ nav button.on i{background:#dfe4ff;color:var(--deep);transform:translateY(-1px)}
   <div class="hero">
     <h2>듣고 싶은 노래,<br><em>바로</em> 찾아요.</h2>
     <p>노래나 가수 이름만 쓰면 돼요.</p>
-    <svg class="disc" viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="dg" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#2b2b33"/><stop offset=".6" stop-color="#121216"/><stop offset="1" stop-color="#050506"/></radialGradient></defs><circle cx="100" cy="100" r="98" fill="url(#dg)"/><g fill="none" stroke="#ffffff12" stroke-width="1"><circle cx="100" cy="100" r="88"/><circle cx="100" cy="100" r="78"/><circle cx="100" cy="100" r="68"/><circle cx="100" cy="100" r="58"/><circle cx="100" cy="100" r="48"/></g><path d="M30 64a80 80 0 0 1 34-34" stroke="#ffffff38" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="100" cy="100" r="34" fill="#8ea0ff"/><circle cx="100" cy="100" r="34" fill="none" stroke="#ffffff55" stroke-width="1"/><text x="100" y="97" text-anchor="middle" font-size="9" font-weight="900" fill="#0b0b0c" font-family="Pretendard,sans-serif">내 음악</text><text x="100" y="110" text-anchor="middle" font-size="5.5" font-weight="700" fill="#0b0b0c99" font-family="Pretendard,sans-serif">SIDE A</text><circle cx="100" cy="100" r="3.2" fill="#0b0b0c"/></svg>
+    <svg class="disc" viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="dg" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#2b2b33"/><stop offset=".6" stop-color="#121216"/><stop offset="1" stop-color="#050506"/></radialGradient></defs><circle cx="100" cy="100" r="98" fill="url(#dg)"/><g fill="none" stroke="#ffffff12" stroke-width="1"><circle cx="100" cy="100" r="88"/><circle cx="100" cy="100" r="78"/><circle cx="100" cy="100" r="68"/><circle cx="100" cy="100" r="58"/><circle cx="100" cy="100" r="48"/></g><path d="M30 64a80 80 0 0 1 34-34" stroke="#ffffff38" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="100" cy="100" r="34" fill="#8ea0ff"/><circle cx="100" cy="100" r="34" fill="none" stroke="#ffffff55" stroke-width="1"/><text x="100" y="90" text-anchor="middle" font-size="9" font-weight="900" fill="#0b0b0c" font-family="Pretendard,sans-serif">내 음악</text><text x="100" y="117" text-anchor="middle" font-size="5.5" font-weight="700" fill="#0b0b0c99" font-family="Pretendard,sans-serif">SIDE A</text><circle cx="100" cy="100" r="3.2" fill="#0b0b0c"/></svg>
     <div class="wave" id="wave"></div>
   </div>
   <form class="search" id="f">

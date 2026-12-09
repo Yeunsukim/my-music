@@ -121,6 +121,9 @@ nav button.on i{color:#4b5de0}
 .lockrow .btn{flex:1;height:44px;font-size:14px}
 #lock{position:fixed;inset:0;z-index:50;background:#000;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #lock.on{display:flex}
+/* 잠긴 동안은 글씨·버튼을 아주 흐리게 → 화면이 거의 까맣게 (만지면 잠깐 밝아짐) */
+#lock>*{opacity:.12;transition:opacity .4s}
+#lock.touch>*{opacity:1;transition:opacity .15s}
 #lock .lt{font-size:18px;font-weight:700;max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #lock .la{color:#999;font-size:14px;margin-top:-12px}
 #lock .ls{color:#8ea0ff;font-size:14px;display:flex;gap:7px;align-items:center}
@@ -570,7 +573,7 @@ function lockScreen(){
   const s=cur();$("lockT").textContent=s?s.t:"";$("lockA").textContent=s?s.a:"";
   $("lock").classList.add("on");
 }
-function unlockScreen(){locked=false;$("lock").classList.remove("on");lastTouch=Date.now()}
+function unlockScreen(){locked=false;clearTimeout(dimT);$("lock").classList.remove("on","touch");lastTouch=Date.now()}
 function stopAll(){try{au.pause()}catch(e){}if(player&&ready)try{player.pauseVideo()}catch(e){}}
 $("lockNow").onclick=lockScreen;
 $("autoBtn").onclick=()=>{autoLock=!autoLock;put("autoLock",autoLock);drawAuto()};
@@ -580,7 +583,10 @@ setInterval(()=>{
   if(autoLock&&playing&&!locked&&!$("sheetBg").classList.contains("on")&&Date.now()-lastTouch>10000)lockScreen();
 },1000);
 /* 정지 버튼을 3초 누르고 있기 */
-function holdReset(){clearTimeout(holdT);cancelAnimationFrame(holdRaf);holdT=null;$("hold").classList.remove("down");$("ring").style.strokeDashoffset=440}
+let dimT=null;
+function wake(){$("lock").classList.add("touch");clearTimeout(dimT);dimT=setTimeout(()=>{if(!holdT)$("lock").classList.remove("touch")},2500)}
+$("lock").addEventListener("pointerdown",wake);
+function holdReset(){clearTimeout(holdT);cancelAnimationFrame(holdRaf);holdT=null;$("hold").classList.remove("down");$("ring").style.strokeDashoffset=440;wake()}
 function holdTick(){
   const p=Math.min(1,(Date.now()-holdStart)/HOLD);
   $("ring").style.strokeDashoffset=440*(1-p);

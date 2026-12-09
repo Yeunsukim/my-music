@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>내 음악</title>
+<meta name="theme-color" content="#1b1b2f">
+<style>
+:root{--bg:#1b1b2f;--card:#26264a;--ink:#fff;--sub:#b9b9d8;--acc:#ff5a5f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.45 -apple-system,"Apple SD Gothic Neo",sans-serif;padding-bottom:300px}
+header{padding:18px 16px 8px}
+h1{font-size:30px;margin:0 0 12px}
+form{display:flex;gap:10px}
+input{flex:1;font-size:22px;padding:16px;border-radius:16px;border:0;background:#fff;color:#000}
+button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.big{background:var(--acc);color:#fff;font-weight:700;padding:0 22px;border-radius:16px;font-size:22px;min-height:64px}
+.tabs{display:flex;gap:10px;padding:10px 16px}
+.tabs button{flex:1;background:var(--card);padding:14px;border-radius:14px;font-size:19px}
+.tabs button.on{background:#fff;color:#000;font-weight:700}
+#msg{padding:8px 16px;color:var(--sub);font-size:19px}
+ul{list-style:none;margin:0;padding:0 12px}
+li{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:16px;margin:10px 0;padding:10px}
+li .pick{flex:1;display:flex;align-items:center;gap:12px;text-align:left;background:none;padding:0;min-height:72px}
+li img{width:72px;height:72px;border-radius:10px;object-fit:cover;flex:none;background:#444}
+li .t{font-weight:700;font-size:19px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+li .a{color:var(--sub);font-size:16px}
+li .add{flex:none;width:64px;height:64px;border-radius:14px;background:#3a3a6a;font-size:30px}
+li.now{outline:3px solid var(--acc)}
+#player{position:fixed;left:0;right:0;bottom:0;background:#0f0f1e;padding:12px 12px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px #0008}
+#vidwrap{display:flex;gap:12px;align-items:center}
+#yt{width:200px;height:200px;flex:none;border-radius:10px;overflow:hidden;background:#000}
+#yt iframe{width:200px;height:200px}
+#nowt{font-weight:700;font-size:19px}
+#nowa{color:var(--sub);font-size:16px}
+.ctrl{display:flex;gap:10px;margin-top:10px}
+.ctrl button{flex:1;min-height:70px;border-radius:16px;background:var(--card);font-size:30px}
+.ctrl button.main{background:var(--acc)}
+#tip{font-size:16px;color:var(--sub);margin-top:8px}
+@media(max-width:420px){#yt,#yt iframe{width:200px;height:200px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎵 내 음악</h1>
+  <form id="f">
+    <input id="q" type="search" placeholder="노래나 가수 이름" autocomplete="off" enterkeyhint="search">
+    <button class="big" type="submit">찾기</button>
+  </form>
+</header>
+<div class="tabs">
+  <button id="tabR" class="on">검색 결과</button>
+  <button id="tabL">내 목록</button>
+</div>
+<div id="msg">노래 이름을 쓰고 "찾기"를 누르세요.</div>
+<ul id="list"></ul>
+
+<div id="player">
+  <div id="vidwrap">
+    <div id="yt"><div id="ytp"></div></div>
+    <div>
+      <div id="nowt">아직 고른 노래가 없어요</div>
+      <div id="nowa"></div>
+    </div>
+  </div>
+  <div class="ctrl">
+    <button id="prev" aria-label="이전 곡">⏮</button>
+    <button id="play" class="main" aria-label="재생/멈춤">▶</button>
+    <button id="next" aria-label="다음 곡">⏭</button>
+  </div>
+  <div id="tip">화면이 꺼진 뒤 멈추면: 잠금 화면에서 ▶ 를 한 번 누르세요.</div>
+</div>
+
+<script>
+{
+const SERVERS=["https://api.piped.private.coffee","https://pipedapi.ducks.party","https://pipedapi.kavin.rocks","https://pipedapi.adminforge.de"];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const load=k=>{try{return JSON.parse(localStorage.getItem(k))||[]}catch(e){return[]}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+
+let results=[],mine=load("mine"),view="r",queue=[],idx=-1,player=null,ready=false,playing=false;
+
+async function search(q){
+  $("msg").textContent="찾는 중…";
+  for(const s of SERVERS){
+    for(const filter of ["music_songs","videos"]){
+      try{
+        const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),9000);
+        const r=await fetch(s+"/search?q="+encodeURIComponent(q)+"&filter="+filter,{signal:ctl.signal});
+        clearTimeout(t);
+        if(!r.ok)continue;
+        const j=await r.json();
+        const items=(j.items||[]).filter(x=>x.type==="stream"&&x.url).map(x=>({
+          id:x.url.split("v=")[1].split("&")[0],t:x.title,a:x.uploaderName||"",
+          img:"https://i.ytimg.com/vi/"+x.url.split("v=")[1].split("&")[0]+"/mqdefault.jpg"}));
+        if(items.length)return items;
+      }catch(e){}
+    }
+  }
+  return null;
+}
+
+function render(){
+  const arr=view==="r"?results:mine;
+  $("tabR").classList.toggle("on",view==="r");$("tabL").classList.toggle("on",view==="l");
+  if(view==="l")$("msg").textContent=mine.length?"내 목록 "+mine.length+"곡 · 누르면 재생":"아직 비었어요. 검색 결과에서 ＋ 를 누르면 여기에 담겨요.";
+  const cur=queue[idx]&&queue[idx].id;
+  $("list").innerHTML=arr.map((s,i)=>`<li class="${s.id===cur?"now":""}">
+    <button class="pick" data-i="${i}"><img src="${esc(s.img)}" alt="" loading="lazy">
+    <span><span class="t">${esc(s.t)}</span><span class="a">${esc(s.a)}</span></span></button>
+    <button class="add" data-i="${i}" aria-label="${view==="r"?"내 목록에 담기":"내 목록에서 빼기"}">${view==="r"?(mine.some(m=>m.id===s.id)?"✓":"＋"):"✕"}</button></li>`).join("");
+}
+
+$("f").addEventListener("submit",async e=>{
+  e.preventDefault();const q=$("q").value.trim();if(!q)return;
+  $("q").blur();view="r";results=[];render();
+  const r=await search(q);
+  if(!r){$("msg").textContent="검색이 잠시 안 돼요. 조금 뒤 다시 눌러 주세요.";return}
+  results=r;$("msg").textContent="노래를 누르면 바로 재생돼요.";render();
+});
+$("tabR").onclick=()=>{view="r";$("msg").textContent=results.length?"노래를 누르면 바로 재생돼요.":"노래 이름을 쓰고 \"찾기\"를 누르세요.";render()};
+$("tabL").onclick=()=>{view="l";render()};
+
+$("list").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  const i=+b.dataset.i,arr=view==="r"?results:mine;
+  if(b.classList.contains("add")){
+    if(view==="r"){const s=arr[i];if(!mine.some(m=>m.id===s.id))mine.push(s);else mine=mine.filter(m=>m.id!==s.id)}
+    else mine.splice(i,1);
+    save("mine",mine);render();return;
+  }
+  queue=arr.slice();idx=i;playCur();
+});
+
+function playCur(){
+  const s=queue[idx];if(!s)return;
+  $("nowt").textContent=s.t;$("nowa").textContent=s.a;render();
+  if(player&&ready)player.loadVideoById(s.id);
+  setMedia(s);
+}
+function step(d){if(!queue.length)return;idx=(idx+d+queue.length)%queue.length;playCur()}
+$("prev").onclick=()=>step(-1);
+$("next").onclick=()=>step(1);
+$("play").onclick=()=>{
+  if(!player||!ready)return;
+  if(idx<0){const arr=view==="r"?results:mine;if(arr.length){queue=arr.slice();idx=0;playCur()}return}
+  playing?player.pauseVideo():player.playVideo();
+};
+
+function setMedia(s){
+  if(!("mediaSession" in navigator))return;
+  navigator.mediaSession.metadata=new MediaMetadata({title:s.t,artist:s.a,artwork:[{src:s.img,sizes:"320x180",type:"image/jpeg"}]});
+  try{
+    navigator.mediaSession.setActionHandler("play",()=>player.playVideo());
+    navigator.mediaSession.setActionHandler("pause",()=>player.pauseVideo());
+    navigator.mediaSession.setActionHandler("nexttrack",()=>step(1));
+    navigator.mediaSession.setActionHandler("previoustrack",()=>step(-1));
+  }catch(e){}
+}
+
+window.onYouTubeIframeAPIReady=()=>{
+  player=new YT.Player("ytp",{width:200,height:200,playerVars:{playsinline:1,rel:0,modestbranding:1},
+    events:{
+      onReady:()=>{ready=true},
+      onStateChange:e=>{
+        playing=e.data===1;$("play").textContent=playing?"⏸":"▶";
+        if(e.data===0)step(1);
+      },
+      onError:()=>{$("msg").textContent="이 노래는 여기서 못 틀어요. 다음 곡으로 넘어갑니다.";setTimeout(()=>step(1),1200)}
+    }});
+};
+const sc=document.createElement("script");sc.src="https://www.youtube.com/iframe_api";document.body.appendChild(sc);
+render();
+}
+</script>
+</body>
+</html>
